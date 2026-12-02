@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repository": "skellyruno/EndlessSmileInspired-VST3",
+  "quick4_commit": "e805e0724ac71ddf58d048eaf4817a8f5660dc99",
+  "inspected_commit": "0ad8ab67076ee8a92f6e3746d3e98c70170a0b59",
+  "inspected_cmake_blob": "bac6cad91bf151767c604cdda08a50a0b98fdb64",
+  "mode": "adapter-needed",
+  "profile": null,
+  "target": null,
+  "option": null,
+  "juce_tag": "8.0.4",
+  "verification": "preflight-only; native renderer and exact-revision checks required"
+}
