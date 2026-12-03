@@ -256,7 +256,7 @@ def prepare_release_package(
         "binaryArchitecture": "AMD64 PE32+",
         "previewOnly": True,
         "commercialReleaseApproved": False,
-        "distributionScope": "public GitHub Actions preview artifact; not a private customer download",
+        "distributionScope": "owner QA preview only; not approved for customer distribution",
         "artifactRetentionDays": 7,
         "commercialBlockers": commercial_blockers,
         "source": {
