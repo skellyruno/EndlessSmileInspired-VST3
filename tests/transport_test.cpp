@@ -9,6 +9,13 @@ int main()
     transport.info.ppq = 2.0;
     transport.info.playing = true;
     EndlessSmileInspiredAudioProcessor p;
+    if (p.getNumPrograms() != 1 || p.getCurrentProgram() != 0
+        || p.getProgramName(0) != juce::String("Default")
+        || p.getProgramName(-1) != juce::String{} || p.getProgramName(1) != juce::String{})
+    {
+        std::fputs("Invalid host-visible program list\n", stderr);
+        return 7;
+    }
     p.mockPlayHead = &transport;
     p.prepareToPlay (48000, 64);
     juce::AudioBuffer<float> block (2, 64);
