@@ -146,9 +146,10 @@ not rewritten. The manifest records the PR head/source commit, branch, workflow 
 SHA-256 hashes. Five regression tests cover normalization, flat staging, wrong architecture,
 duplicate bundles and duplicate class IDs.
 
-The Actions artifact is retained for seven days. This repository is public, so its Actions
-artifact is not a private customer download. It is explicitly preview-only and is not a
-commercial release. The current vendor URL and support email are blank in the plugin metadata;
+Windows CI validates the exact staged VST3 with pluginval at strictness 5.
+It uploads preview packages only from private repositories (seven-day retention).
+The public repository runs the tests without uploading a new VST3 preview.
+These checks are not commercial release approval. The current vendor URL and support email are blank in the plugin metadata;
 the manifest records those omissions rather than inventing contact details. Licensing and
 attribution, FL Studio acceptance, real audio A/B, CPU/latency, pricing/trial and distribution
 approval remain open launch gates.
