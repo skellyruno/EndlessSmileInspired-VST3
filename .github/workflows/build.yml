@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
@@ -37,6 +39,8 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
@@ -67,7 +71,14 @@ jobs:
           )
           & python @pythonArgs
           if ($LASTEXITCODE -ne 0) { throw "VST3 preview package verification failed" }
-      - name: Upload flat preview artifact (not a nested ZIP)
+      - name: Validate the exact staged Windows VST3 with pluginval
+        uses: Tracktion/pluginval/validate@v2.0.0-beta3
+        with:
+          plugins: artifacts/Skell Smile.vst3
+          strictness-level: 5
+          pluginval-version: v2.0.0-beta3
+      - name: Upload flat preview artifact (private repository only)
+        if: ${{ github.event.repository.visibility == 'private' }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: SkellSmile-v1.4.0-Windows-x64-VST3-preview
