@@ -607,7 +607,11 @@ double EndlessSmileInspiredAudioProcessor::getTailLengthSeconds() const { return
 int EndlessSmileInspiredAudioProcessor::getNumPrograms() { return 1; }
 int EndlessSmileInspiredAudioProcessor::getCurrentProgram() { return 0; }
 void EndlessSmileInspiredAudioProcessor::setCurrentProgram (int) {}
-const juce::String EndlessSmileInspiredAudioProcessor::getProgramName (int) { return {}; }
+const juce::String EndlessSmileInspiredAudioProcessor::getProgramName (int index)
+{
+    // The one host program is independent of the 16 internal preset choices.
+    return index == 0 ? juce::String ("Default") : juce::String {};
+}
 void EndlessSmileInspiredAudioProcessor::changeProgramName (int, const juce::String&) {}
 void EndlessSmileInspiredAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
