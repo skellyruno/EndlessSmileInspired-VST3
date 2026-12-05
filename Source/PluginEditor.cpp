@@ -129,10 +129,10 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         // Neutral, satin metal hardware; all machining and shadows are cached.
         juce::ColourGradient metal (juce::Colour (0xfff8f9f5), cx, cy - radius,
                                     juce::Colour (0xff17191a), cx, cy + radius, false);
-        metal.addColour (0.12, juce::Colour (0xffe5e6e2));
-        metal.addColour (0.43, juce::Colour (0xffb8bab6));
-        metal.addColour (0.66, juce::Colour (0xff565a58));
-        metal.addColour (0.88, juce::Colour (0xff262a28));
+        metal.addColour (0.12, juce::Colour (0xfff0f1ee));
+        metal.addColour (0.43, juce::Colour (0xffb5b7b4));
+        metal.addColour (0.66, juce::Colour (0xff535553));
+        metal.addColour (0.88, juce::Colour (0xff171a19));
         gg.setGradientFill (metal);
         disc (radius);
         juce::Random grain (428);
@@ -147,25 +147,39 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
             const float to = cx + dx - grain.nextFloat() * dx * 0.20f;
             gg.drawLine (from, cy + dy, to, cy + dy, 0.48f / scale);
         }
-        gg.setColour (juce::Colour (0xffe1e1dc).withAlpha (0.65f));
+        // Random length machining scratches, cached at the physical resolution.
+        for (int i = 0; i < 2400; ++i)
+        {
+            const float dy = (grain.nextFloat() * 2.0f - 1.0f) * radius;
+            const float dx = std::sqrt (juce::jmax (0.0f, radius * radius - dy * dy)) * 0.98f;
+            const float sx = cx + (grain.nextFloat() * 2.0f - 1.0f) * dx;
+            const float ex = juce::jmin (cx + dx, sx + radius * (0.015f + 0.19f * grain.nextFloat()));
+            gg.setColour ((i % 3 == 0 ? juce::Colours::white : juce::Colours::black)
+                              .withAlpha (0.018f + 0.060f * grain.nextFloat()));
+            gg.drawLine (sx, cy + dy, ex, cy + dy, 0.50f / scale);
+        }
+        gg.setColour (juce::Colour (0xffd1d3cf).withAlpha (0.42f));
         gg.drawEllipse (cx - radius, cy - radius, 2.0f * radius, 2.0f * radius, 1.0f);
-        gg.setColour (juce::Colour (0xff333636));
-        disc (radius * 0.752f);
-        juce::ColourGradient hub (juce::Colour (0xff161819), cx - radius * 0.55f, cy - radius * 0.55f,
+        gg.setColour (juce::Colour (0xff202221));
+        disc (radius * 0.764f);
+        juce::ColourGradient hub (juce::Colour (0xff171918), cx - radius * 0.55f, cy - radius * 0.55f,
                                   juce::Colour (0xff070809), cx + radius * 0.60f, cy + radius * 0.60f, true);
-        hub.addColour (0.54, juce::Colour (0xff232526));
+        hub.addColour (0.54, juce::Colour (0xff101212));
         gg.setGradientFill (hub);
-        disc (radius * 0.737f);
-        gg.setColour (juce::Colours::white.withAlpha (0.17f));
-        gg.drawEllipse (cx - radius * 0.737f, cy - radius * 0.737f, radius * 1.474f, radius * 1.474f, 0.9f);
+        disc (radius * 0.752f);
+        juce::Path hubShine;
+        hubShine.addCentredArc (cx, cy, radius * 0.745f, radius * 0.745f, 0.0f, -0.94f, -0.37f, true);
+        strokeRoundedPath (gg, hubShine, juce::Colours::white.withAlpha (0.34f), radius * 0.012f);
+        gg.setColour (juce::Colours::white.withAlpha (0.10f));
+        gg.drawEllipse (cx - radius * 0.752f, cy - radius * 0.752f, radius * 1.504f, radius * 1.504f, 0.9f);
         juce::Path track;
         const float arcR = radius * 1.19f;
         track.addCentredArc (cx, cy, arcR, arcR, 0.0f, start, end, true);
-        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.075f);
+        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.085f);
         for (const auto angle : { start, end })
         {
             const float ex = cx + std::sin (angle) * arcR, ey = cy - std::cos (angle) * arcR;
-            const float mark = radius * 0.139f;
+            const float mark = radius * 0.148f;
             gg.setColour (juce::Colour (0xffa3a5a4));
             gg.fillEllipse (ex - mark, ey - mark, mark * 2.0f, mark * 2.0f);
         }
@@ -191,21 +205,21 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         const float q = (float) capPx / 2.78f;
         kg.addTransform (juce::AffineTransform::scale (q).translated ((float) capPx*.5f,(float) capPx*.5f));
         juce::Path lever;
-        // Long tapered molded lever with a flat heel and pointed index.
-        lever.startNewSubPath (0.015f, -1.30f);
-        lever.cubicTo (0.13f, -1.21f, 0.30f, -0.87f, 0.36f, -0.46f);
-        lever.cubicTo (0.42f, -0.02f, 0.39f, 0.73f, 0.275f, 1.25f);
-        lever.quadraticTo (0.270f, 1.28f, 0.24f, 1.28f);
-        lever.lineTo (-0.24f, 1.265f);
-        lever.quadraticTo (-0.27f, 1.265f, -0.27f, 1.23f);
-        lever.cubicTo (-0.29f, 0.85f, -0.34f, 0.32f, -0.33f, -0.05f);
-        lever.cubicTo (-0.32f, -0.50f, -0.22f, -0.91f, -0.115f, -1.17f);
-        lever.quadraticTo (-0.065f, -1.29f, 0.015f, -1.30f);
+        // Reference-traced silhouette in units of the silver disc radius.
+        lever.startNewSubPath (0.0f, -1.277f);
+        lever.cubicTo (0.116f, -1.111f, 0.242f, -0.782f, 0.308f, -0.394f);
+        lever.cubicTo (0.373f, -0.03f, 0.350f, 0.46f, 0.338f, 0.656f);
+        lever.cubicTo (0.328f, 0.88f, 0.295f, 1.15f, 0.288f, 1.261f);
+        lever.quadraticTo (0.286f, 1.277f, 0.268f, 1.277f);
+        lever.lineTo (-0.225f, 1.280f);
+        lever.quadraticTo (-0.244f, 1.280f, -0.248f, 1.260f);
+        lever.cubicTo (-0.316f, 0.98f, -0.354f, 0.67f, -0.385f, 0.224f);
+        lever.cubicTo (-0.419f, -0.08f, -0.386f, -0.49f, -0.312f, -0.731f);
+        lever.cubicTo (-0.255f, -0.94f, -0.132f, -1.215f, -0.079f, -1.240f);
+        lever.quadraticTo (-0.030f, -1.290f, 0.0f, -1.277f);
         lever.closeSubPath();
-        kg.setColour(juce::Colours::black.withAlpha(.58f));
-        kg.fillPath(lever,juce::AffineTransform::translation(.025f,.075f));
-        kg.setColour(juce::Colour(0xff090a0a));
-        kg.fillPath(lever,juce::AffineTransform::translation(.015f,.04f));
+        kg.setColour (juce::Colours::black.withAlpha (0.38f));
+        kg.fillPath (lever, juce::AffineTransform::translation (0.018f, 0.035f));
         juce::ColourGradient finish (juce::Colour (0xff030404), -0.35f, 0.0f,
                                      juce::Colour (0xff060707), 0.40f, 0.0f, false);
         finish.addColour (0.16, juce::Colour (0xff080909));
@@ -213,20 +227,20 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         finish.addColour (0.76, juce::Colour (0xff090a0a));
         kg.setGradientFill (finish); kg.fillPath (lever);
         kg.saveState(); kg.reduceClipRegion (lever, juce::AffineTransform());
-        // Narrow specular reflection across the molded grip.
+        // A single bright reflection with a soft shoulder across the molded grip.
         juce::Path highlight;
-        highlight.startNewSubPath (-0.36f, -0.035f);
-        highlight.cubicTo (-0.14f, -0.07f, 0.16f, -0.055f, 0.41f, 0.015f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.024f), 0.25f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.055f), 0.115f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.11f), 0.055f);
-        juce::ColourGradient specular (juce::Colours::white.withAlpha (0.12f), -0.36f, -0.035f,
-                                       juce::Colours::white.withAlpha (0.18f), 0.41f, 0.015f, false);
-        specular.addColour (0.26, juce::Colours::white.withAlpha (0.52f));
-        specular.addColour (0.55, juce::Colours::white.withAlpha (0.98f));
-        specular.addColour (0.78, juce::Colours::white.withAlpha (0.65f));
+        highlight.startNewSubPath (-0.405f, -0.035f);
+        highlight.cubicTo (-0.17f, -0.052f, 0.15f, -0.035f, 0.36f, 0.013f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.075f), 0.26f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.10f), 0.145f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.20f), 0.080f);
+        juce::ColourGradient specular (juce::Colours::white.withAlpha (0.48f), -0.405f, -0.035f,
+                                       juce::Colours::white.withAlpha (0.65f), 0.36f, 0.013f, false);
+        specular.addColour (0.24, juce::Colours::white.withAlpha (0.93f));
+        specular.addColour (0.57, juce::Colours::white);
+        specular.addColour (0.83, juce::Colours::white.withAlpha (0.96f));
         kg.setGradientFill (specular);
-        kg.strokePath (highlight, juce::PathStrokeType (0.026f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        kg.strokePath (highlight, juce::PathStrokeType (0.038f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         juce::Random speckles(723);
         for(int i=0;i<1000;++i)
         {
@@ -235,11 +249,11 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
             kg.fillEllipse(xg,yg,.008f,.006f);
         }
         kg.restoreState();
-        kg.setColour(juce::Colour(0xffb4b8b4).withAlpha(.30f));
+        kg.setColour(juce::Colour(0xffb4b8b4).withAlpha(.15f));
         kg.strokePath(lever,juce::PathStrokeType(.007f));
         juce::Path tip;
-        tip.startNewSubPath (0.015f, -1.30f); tip.quadraticTo (-0.065f, -1.29f, -0.095f, -1.205f);
-        tip.lineTo (0.085f, -1.205f); tip.closeSubPath();
+        tip.startNewSubPath (0.0f, -1.274f); tip.quadraticTo (-0.052f, -1.276f, -0.087f, -1.205f);
+        tip.quadraticTo (-0.01f, -1.159f, 0.078f, -1.186f); tip.closeSubPath();
         kg.setColour(juce::Colour(0xffe7e8e3)); kg.fillPath(tip);
     }
     const float t = juce::jlimit (0.0f, 1.0f, sliderPosProportional);
@@ -1653,18 +1667,18 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
     const float moonX = w * 0.558f;
     const float moonY = h * 0.17f;
     const float moonR = h * 0.072f;
-    g.setGradientFill (juce::ColourGradient (C (sc.moonHalo).withAlpha (0.15f), moonX, moonY,
-                                             C (sc.moonHalo).withAlpha (0.0f), moonX + moonR * 3.1f, moonY, true));
-    g.fillEllipse (moonX - moonR * 3.1f, moonY - moonR * 3.1f, moonR * 6.2f, moonR * 6.2f);
-    juce::ColourGradient corona (C (sc.moonHalo).withAlpha (0.29f), moonX, moonY,
-                                C (sc.moonHalo).withAlpha (0.0f), moonX + moonR * 1.65f, moonY, true);
-    corona.addColour (0.53, C (sc.moonHalo).withAlpha (0.12f));
-    corona.addColour (0.75, C (sc.moonHalo).withAlpha (0.035f));
+    g.setGradientFill (juce::ColourGradient (C (sc.moonHalo).withAlpha (0.22f), moonX, moonY,
+                                             C (sc.moonHalo).withAlpha (0.0f), moonX + moonR * 2.7f, moonY, true));
+    g.fillEllipse (moonX - moonR * 2.7f, moonY - moonR * 2.7f, moonR * 5.4f, moonR * 5.4f);
+    juce::ColourGradient corona (C (sc.moonHalo).withAlpha (0.38f), moonX, moonY,
+                                C (sc.moonHalo).withAlpha (0.0f), moonX + moonR * 1.8f, moonY, true);
+    corona.addColour (0.55, C (sc.moonHalo).withAlpha (0.21f));
+    corona.addColour (0.76, C (sc.moonHalo).withAlpha (0.065f));
     g.setGradientFill (corona);
-    g.fillEllipse (moonX - moonR * 1.65f, moonY - moonR * 1.65f, moonR * 3.30f, moonR * 3.30f);
+    g.fillEllipse (moonX - moonR * 1.8f, moonY - moonR * 1.8f, moonR * 3.6f, moonR * 3.6f);
     drawLunarSurface (g, moonX, moonY, moonR, scale, C (sc.moonLight).brighter (0.16f),
                       C (sc.moonDark).darker (0.32f));
-    g.setColour (C (sc.moonLight).withAlpha (0.32f));
+    g.setColour (C (sc.moonLight).withAlpha (0.40f));
     g.drawEllipse (moonX - moonR + 0.5f, moonY - moonR + 0.5f, moonR * 2.0f - 1.0f, moonR * 2.0f - 1.0f, 0.8f);
 
     const float baseGround = h * 0.91f;
