@@ -61,7 +61,7 @@ static int live (const juce::File& out)
     if (auto* p = processor.state.getParameter ("intensity")) p->setValueNotifyingHost (p->convertTo0to1 (35.0f));
     std::unique_ptr<juce::AudioProcessorEditor, decltype (&deleteEditor)> editor (processor.createEditorIfNeeded(), &deleteEditor);
     if (! editor || out.createDirectory().failed()) return 20;
-    editor->setSize (900, 510);
+    editor->setSize (810, 459);
     editor->addToDesktop (0);
     editor->setTopLeftPosition (30, 30);
     editor->setVisible (true);
@@ -98,6 +98,7 @@ static int live (const juce::File& out)
             data->setProperty ("editorBounds", bounds (&editor));
             data->setProperty ("dialBounds", bounds (dial));
             data->setProperty ("moonBounds", bounds (moon));
+            data->setProperty ("panelBounds", bounds (editor.findChildWithID ("settings-panel")));
             data->setProperty ("syncBounds", bounds (editor.findChildWithID ("settings-sync")));
             data->setProperty ("liteBounds", bounds (editor.findChildWithID ("settings-lite")));
             data->setProperty ("skinBounds", bounds (editor.findChildWithID ("settings-skin")));
@@ -129,13 +130,13 @@ int main (int argc, char** argv)
         return 3;
     struct Scene { const char* file; float intensity; float preset; float corruption; int width; int height; bool settings = false; bool lite = false; };
     const Scene scenes[] {
-        { "idle.png", 0.0f, 0.0f, 0.0f, 900, 510 },
-        { "active.png", 75.0f, 4.0f, 0.35f, 900, 510 },
-        { "compact.png", 110.0f, 7.0f, 0.70f, 680, 390 },
+        { "idle.png", 0.0f, 0.0f, 0.0f, 810, 459 },
+        { "active.png", 75.0f, 4.0f, 0.35f, 810, 459 },
+        { "compact.png", 110.0f, 7.0f, 0.70f, 612, 351 },
         { "large.png", 55.0f, 8.0f, 0.20f, 1200, 680 },
-        { "settings.png", 45.0f, 8.0f, 0.35f, 900, 510, true },
-        { "settings-compact.png", 110.0f, 7.0f, 0.70f, 680, 390, true },
-        { "lite.png", 75.0f, 4.0f, 0.35f, 900, 510, true, true }
+        { "settings.png", 45.0f, 8.0f, 0.35f, 810, 459, true },
+        { "settings-compact.png", 110.0f, 7.0f, 0.70f, 612, 351, true },
+        { "lite.png", 75.0f, 4.0f, 0.35f, 810, 459, true, true }
     };
     juce::Array<juce::var> sceneManifest;
     for (const auto& scene : scenes)

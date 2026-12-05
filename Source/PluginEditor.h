@@ -63,6 +63,20 @@ private:
     void applySkin();
     void saveUiState();
     void setSettingsOpen (bool open);
+    void layoutSettings (juce::Rectangle<int> requested);
+    class SettingsPanel final : public juce::Component
+    {
+    public:
+        explicit SettingsPanel (EndlessSmileInspiredAudioProcessorEditor& e) : editor (e) {}
+        void paint (juce::Graphics&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        void mouseDrag (const juce::MouseEvent&) override;
+    private:
+        EndlessSmileInspiredAudioProcessorEditor& editor;
+        juce::Rectangle<int> startBounds;
+        juce::Point<int> startPoint;
+        int dragMode = 0;
+    };
     void drawMascot (juce::Graphics&);
     void drawPanelChrome (juce::Graphics&) const;
     void drawFog (juce::Graphics&);
@@ -84,8 +98,10 @@ private:
     juce::TextButton nextPresetButton;
     juce::Slider corruption;
     juce::TextButton syncButton, liteButton, skinButton, moonButton;
+    SettingsPanel settingsPanel { *this };
     juce::Rectangle<int> settingsBounds;
     bool settingsOpen = false;
+    bool settingsCustomized = false;
     juce::Image mascotCache;
     float mascotScale = 0.0f;
     bool mascotNeedsRender = true;

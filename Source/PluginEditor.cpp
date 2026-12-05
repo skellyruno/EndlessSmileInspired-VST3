@@ -100,18 +100,18 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         gg.setColour (juce::Colour (0xffe1e1dc).withAlpha (0.65f));
         gg.drawEllipse (cx - radius, cy - radius, 2.0f * radius, 2.0f * radius, 1.0f);
         gg.setColour (juce::Colour (0xff333636));
-        disc (radius * 0.77f);
+        disc (radius * 0.705f);
         juce::ColourGradient hub (juce::Colour (0xff161819), cx - radius * 0.55f, cy - radius * 0.55f,
                                   juce::Colour (0xff070809), cx + radius * 0.60f, cy + radius * 0.60f, true);
         hub.addColour (0.54, juce::Colour (0xff232526));
         gg.setGradientFill (hub);
-        disc (radius * 0.748f);
+        disc (radius * 0.684f);
         gg.setColour (juce::Colours::white.withAlpha (0.17f));
-        gg.drawEllipse (cx - radius * 0.748f, cy - radius * 0.748f, radius * 1.496f, radius * 1.496f, 0.9f);
+        gg.drawEllipse (cx - radius * 0.684f, cy - radius * 0.684f, radius * 1.368f, radius * 1.368f, 0.9f);
         juce::Path track;
         const float arcR = radius * 1.13f;
         track.addCentredArc (cx, cy, arcR, arcR, 0.0f, start, end, true);
-        strokeRoundedPath (gg, track, juce::Colour (0xff757877), radius * 0.070f);
+        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.075f);
         for (const auto angle : { start, end })
         {
             const float ex = cx + std::sin (angle) * arcR, ey = cy - std::cos (angle) * arcR;
@@ -141,14 +141,14 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         const float q = (float) capPx * 0.5f;
         kg.addTransform (juce::AffineTransform::scale (q).translated (q, q));
         juce::Path lever;
-        lever.startNewSubPath (0.0f, -0.98f);
-        lever.cubicTo (-0.29f, -0.86f, -0.46f, -0.28f, -0.43f, 0.20f);
-        lever.lineTo (-0.37f, 0.87f);
-        lever.quadraticTo (-0.36f, 0.91f, -0.30f, 0.91f);
-        lever.lineTo (0.30f, 0.91f);
-        lever.quadraticTo (0.36f, 0.91f, 0.37f, 0.87f);
-        lever.lineTo (0.43f, 0.20f);
-        lever.cubicTo (0.46f, -0.28f, 0.29f, -0.86f, 0.0f, -0.98f);
+        lever.startNewSubPath (-0.06f, -0.98f);
+        lever.cubicTo (-0.35f, -0.88f, -0.46f, -0.32f, -0.43f, 0.14f);
+        lever.lineTo (-0.39f, 0.85f);
+        lever.quadraticTo (-0.39f, 0.90f, -0.34f, 0.90f);
+        lever.lineTo (0.34f, 0.90f);
+        lever.quadraticTo (0.39f, 0.90f, 0.39f, 0.85f);
+        lever.lineTo (0.43f, 0.18f);
+        lever.cubicTo (0.46f, -0.25f, 0.22f, -0.77f, -0.06f, -0.98f);
         lever.closeSubPath();
         kg.setColour (juce::Colours::black.withAlpha (0.65f));
         kg.fillPath (lever, juce::AffineTransform::translation (0.025f, 0.055f));
@@ -166,7 +166,7 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                          juce::Colours::transparentWhite, 0.08f, 0.27f, false);
         reflection.addColour (0.32, juce::Colours::white.withAlpha (0.04f));
         reflection.addColour (0.47, juce::Colours::white.withAlpha (0.20f));
-        reflection.addColour (0.52, juce::Colours::white.withAlpha (0.76f));
+        reflection.addColour (0.52, juce::Colours::white.withAlpha (0.90f));
         reflection.addColour (0.58, juce::Colours::white.withAlpha (0.13f));
         kg.setGradientFill (reflection);
         kg.fillRect (-0.48f, -1.0f, 0.96f, 2.0f);
@@ -174,9 +174,9 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         kg.setColour (juce::Colour (0xff838789).withAlpha (0.42f));
         kg.strokePath (lever, juce::PathStrokeType (0.009f));
         juce::Path tip;
-        tip.startNewSubPath (0.0f, -0.98f);
-        tip.lineTo (-0.085f, -0.86f);
-        tip.lineTo (0.085f, -0.86f);
+        tip.startNewSubPath (-0.06f, -0.98f);
+        tip.lineTo (-0.16f, -0.92f);
+        tip.lineTo (-0.025f, -0.83f);
         tip.closeSubPath();
         kg.setColour (juce::Colour (0xffe1e2dd));
         kg.fillPath (tip);
@@ -184,12 +184,6 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
     const float t = juce::jlimit (0.0f, 1.0f, sliderPosProportional);
     const float current = start + (end - start) * t;
     g.drawImageTransformed (dialCache, juce::AffineTransform::scale (1.0f / scale));
-    if (t > 0.0001f)
-    {
-        juce::Path arc;
-        arc.addCentredArc (cx, cy, radius * 1.13f, radius * 1.13f, 0.0f, start, current, true);
-        strokeRoundedPath (g, arc, juce::Colour (0xffbdbfba), radius * 0.070f);
-    }
     const float halfPx = (float) knobCapImage.getWidth() * 0.5f;
     g.drawImageTransformed (knobCapImage, juce::AffineTransform::translation (-halfPx, -halfPx)
                             .rotated (current).scaled (1.0f / scale).translated (cx, cy));
@@ -351,25 +345,28 @@ void EndlessSmileInspiredLookAndFeel::drawButtonBackground (juce::Graphics& g, j
     if (button.getName() == "moon-settings")
     {
         const auto b = button.getLocalBounds().toFloat();
-        const float side = juce::jmin (b.getWidth(), b.getHeight() - 14.0f);
-        const float x = b.getCentreX() - side * 0.5f, y = 1.0f;
-        const float cx = b.getCentreX(), cy = y + side * 0.5f;
-        g.setColour (juce::Colour (0xff0b0c0e).withAlpha (down ? 0.62f : 0.28f));
-        g.fillEllipse (x, y, side, side);
-        g.setColour (juce::Colour (0xff0c0c0d).withAlpha (0.62f));
-        g.drawEllipse (x + 2.0f, y + 2.0f, side - 4.0f, side - 4.0f, 2.0f);
-        g.setColour (juce::Colour (0xffddd8ca).withAlpha (highlighted || button.getToggleState() ? 0.98f : 0.65f));
-        g.drawEllipse (x + 1.0f, y + 1.0f, side - 2.0f, side - 2.0f, 1.1f);
-        const float r = side * 0.16f;
-        // Engraved cog, a familiar settings affordance on the moon itself.
-        for (int i = 0; i < 8; ++i)
+        const float side = juce::jmin (b.getWidth(), b.getHeight());
+        const float cx = b.getCentreX(), cy = b.getCentreY(), r = side * 0.17f;
+        const auto ink = juce::Colour (0xff27292d).withAlpha (down || button.getToggleState() ? 0.95f : 0.79f);
+        if (highlighted)
         {
-            const float a = (float) i * juce::MathConstants<float>::twoPi / 8.0f;
-            g.drawLine (cx + std::cos (a) * r, cy + std::sin (a) * r,
-                        cx + std::cos (a) * r * 1.45f, cy + std::sin (a) * r * 1.45f, 2.4f);
+            g.setColour (juce::Colours::white.withAlpha (0.16f));
+            g.fillEllipse (cx - side * 0.49f, cy - side * 0.49f, side * 0.98f, side * 0.98f);
         }
-        g.drawEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f, 2.2f);
-        g.drawEllipse (cx - r * 0.42f, cy - r * 0.42f, r * 0.84f, r * 0.84f, 1.4f);
+        juce::Path cog;
+        for (int i = 0; i < 32; ++i)
+        {
+            const float angle = (float) i * juce::MathConstants<float>::twoPi / 32.0f;
+            const float rr = r * ((i % 4 == 1 || i % 4 == 2) ? 1.48f : 1.06f);
+            const float gx = cx + std::sin (angle) * rr, gy = cy - std::cos (angle) * rr;
+            if (i == 0) cog.startNewSubPath (gx, gy); else cog.lineTo (gx, gy);
+        }
+        cog.closeSubPath();
+        g.setColour (juce::Colours::white.withAlpha (0.26f));
+        g.strokePath (cog, juce::PathStrokeType (2.5f));
+        g.setColour (ink);
+        g.strokePath (cog, juce::PathStrokeType (1.6f));
+        g.drawEllipse (cx - r * 0.45f, cy - r * 0.45f, r * 0.90f, r * 0.90f, 1.8f);
         return;
     }
     if (button.getName() == "pill")
@@ -432,14 +429,7 @@ void EndlessSmileInspiredLookAndFeel::drawButtonText (juce::Graphics& g, juce::T
     bool isMouseOverButton, bool isButtonDown)
 {
     juce::ignoreUnused (isMouseOverButton, isButtonDown);
-    if (button.getName() == "moon-settings")
-    {
-        g.setColour (juce::Colour (0xffe9e2cf));
-        g.setFont (juce::Font (juce::FontOptions (9.0f, juce::Font::bold)));
-        g.drawText (button.getToggleState() ? "CLOSE" : "SETTINGS", 0, button.getHeight() - 13,
-                    button.getWidth(), 13, juce::Justification::centred);
-        return;
-    }
+    if (button.getName() == "moon-settings") return;
     if (button.getName() == "pill")
     {
         g.setColour (button.getToggleState() ? skin (0xff4dff2a) : juce::Colour (0xffd9d4c4).withAlpha (0.85f));
@@ -455,9 +445,9 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     : AudioProcessorEditor (&p), owner (p)
 {
     setOpaque (true);
-    setSize (900, 510);
+    setSize (810, 459);
     setResizable (true, true);
-    setResizeLimits (680, 390, 1400, 790);
+    setResizeLimits (612, 351, 1400, 790);
     setLookAndFeel (&lookAndFeel);
     lookAndFeel.setColour (juce::PopupMenu::backgroundColourId, skin (0xff0e1913));
     lookAndFeel.setColour (juce::PopupMenu::textColourId, juce::Colour (0xffe9e2cf));
@@ -596,6 +586,8 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     moonButton.setClickingTogglesState (true);
     moonButton.onClick = [this] { setSettingsOpen (moonButton.getToggleState()); };
     addAndMakeVisible (moonButton);
+    settingsPanel.setComponentID ("settings-panel");
+    addChildComponent (settingsPanel);
     setSettingsOpen (false);
     syncButton.setComponentID ("settings-sync");
     liteButton.setComponentID ("settings-lite");
@@ -720,24 +712,7 @@ void EndlessSmileInspiredAudioProcessorEditor::paint (juce::Graphics& g)
             g.drawImageTransformed (mascotCache, juce::AffineTransform::scale (1.0f / pixelScale)
                                      .translated ((float) region.getX(), (float) region.getY()));
     }
-    if (settingsOpen)
-    {
-        const auto b = settingsBounds.toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.65f));
-        g.fillRoundedRectangle (b.getX() + 2.0f, b.getY() + 3.0f, b.getWidth(), b.getHeight(), 9.0f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff222526), b.getX(), b.getY(),
-                                                juce::Colour (0xff101213), b.getX(), b.getBottom(), false));
-        g.fillRoundedRectangle (b, 8.0f);
-        g.setColour (juce::Colour (0xff8e9189).withAlpha (0.72f));
-        g.drawRoundedRectangle (b.reduced (0.5f), 8.0f, 1.0f);
-        g.setColour (juce::Colour (0xffe9e2cf));
-        g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
-        g.drawText ("SETTINGS", settingsBounds.getX() + 12, settingsBounds.getY() + 10,
-                    settingsBounds.getWidth() - 24, 18, juce::Justification::centredLeft);
-        g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
-        g.drawText ("CORRUPTION", corruption.getX() + 4, corruption.getY() - 16,
-                    settingsBounds.getWidth() - 20, 14, juce::Justification::centredLeft);
-    }
+
 
 
 }
@@ -801,25 +776,21 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
     const juce::Colour boneEdge = juce::Colour (0xff6b6150).interpolatedWith (skin (0xff1f4d12), infection * 0.60f);
     const juce::Colour socketDark (0xff1b181c);
 
-    const auto drawBone = [&g, boneLight, boneShade, boneEdge] (float x1, float y1, float x2, float y2, float thickness)
+    const auto drawBone = [&g, boneLight, boneEdge] (float x1, float y1, float x2, float y2, float thickness)
     {
         g.setColour (juce::Colours::black.withAlpha (0.25f));
         g.drawLine (x1 + 1.5f, y1 + 1.5f, x2 + 1.5f, y2 + 1.5f, thickness + 3.0f);
         g.setColour (boneEdge);
         g.drawLine (x1, y1, x2, y2, thickness + 1.6f);
-        g.setColour (boneShade);
-        g.drawLine (x1, y1, x2, y2, thickness - 0.8f);
         g.setColour (boneLight);
-        g.drawLine (x1 - thickness * 0.15f, y1 - 0.4f, x2 - thickness * 0.15f, y2 - 0.4f, thickness * 0.53f);
+        g.drawLine (x1, y1, x2, y2, thickness - 0.8f);
         const float r = thickness * 0.78f;
         for (const juce::Point<float> pt : { juce::Point<float> (x1, y1), juce::Point<float> (x2, y2) })
         {
             g.setColour (boneEdge);
             g.fillEllipse (pt.x - r - 0.8f, pt.y - r - 0.8f, (r + 0.8f) * 2.0f, (r + 0.8f) * 2.0f);
-            g.setColour (boneShade);
-            g.fillEllipse (pt.x - r, pt.y - r, r * 2.0f, r * 2.0f);
             g.setColour (boneLight);
-            g.fillEllipse (pt.x - r * 0.86f, pt.y - r * 0.87f, r * 1.38f, r * 1.38f);
+            g.fillEllipse (pt.x - r, pt.y - r, r * 2.0f, r * 2.0f);
         }
     };
 
@@ -876,9 +847,9 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
     g.setColour (socketDark.withAlpha (0.62f));
     g.fillEllipse (faceCX - faceR * 0.44f, cageTop, faceR * 0.88f, (pelvisY + 2.0f) - cageTop);
 
-    for (int rib = 0; rib < 5; ++rib)
+    for (int rib = 0; rib < 4; ++rib)
     {
-        const float ribY = visibleTorsoTop + (pelvisY - visibleTorsoTop) * (0.06f + 0.19f * (float) rib);
+        const float ribY = visibleTorsoTop + (pelvisY - visibleTorsoTop) * (0.08f + 0.22f * (float) rib);
         const float ribHalfWidth = faceR * (0.44f - 0.03f * (float) rib);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -902,11 +873,11 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
 
     // Arms: the same intensity morph as before (drooped at zero, raised at maximum),
     // drawn as upper-arm and forearm bones with a splayed, four-finger hand.
-    const float handY = juce::jmap (ease, faceCY + faceR * 0.90f, h * 0.105f);
+    const float handY = juce::jmap (ease, faceCY + faceR * 0.90f, h * 0.075f);
     const float shoulderY = faceCY + faceR * (0.43f - 0.035f * ease);
     const float leftShoulderX = faceCX - faceR * 0.67f;
     const float rightShoulderX = faceCX + faceR * 0.67f;
-    const float handSpread = 1.10f - 0.10f * ease;
+    const float handSpread = 1.10f + 0.10f * ease;
     const float armSway = std::sin (animationPhase * 1.65f) * faceR * 0.025f * ease;
     const float leftHandX = faceCX - faceR * handSpread - armSway;
     const float rightHandX = faceCX + faceR * handSpread + armSway;
@@ -950,28 +921,15 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
     g.saveState();
     g.addTransform (juce::AffineTransform::rotation (headTilt, faceCX, faceCY + faceR * 0.75f));
 
-    juce::Path skullOutline;
-    const auto sx = [faceCX, faceR] (float x) { return faceCX + x * faceR; };
-    const auto sy = [faceCY, faceR] (float y) { return faceCY + y * faceR; };
-    skullOutline.startNewSubPath (sx (0.0f), sy (-1.0f));
-    skullOutline.cubicTo (sx (-0.69f), sy (-1.04f), sx (-1.01f), sy (-0.64f), sx (-1.0f), sy (-0.12f));
-    skullOutline.cubicTo (sx (-1.0f), sy (0.32f), sx (-0.78f), sy (0.44f), sx (-0.71f), sy (0.66f));
-    skullOutline.cubicTo (sx (-0.55f), sy (0.91f), sx (-0.31f), sy (0.98f), sx (0.0f), sy (0.98f));
-    skullOutline.cubicTo (sx (0.31f), sy (0.98f), sx (0.55f), sy (0.91f), sx (0.71f), sy (0.66f));
-    skullOutline.cubicTo (sx (0.78f), sy (0.44f), sx (1.0f), sy (0.32f), sx (1.0f), sy (-0.12f));
-    skullOutline.cubicTo (sx (1.01f), sy (-0.64f), sx (0.69f), sy (-1.04f), sx (0.0f), sy (-1.0f));
-    skullOutline.closeSubPath();
-    g.setColour (juce::Colours::black.withAlpha (0.44f));
-    g.fillPath (skullOutline, juce::AffineTransform::translation (3.0f, 5.0f));
+    g.setColour (juce::Colours::black.withAlpha (0.26f));
+    g.fillEllipse (faceCX - faceR + 5.0f, faceCY - faceR + 8.0f, faceR * 2.0f, faceR * 2.0f);
 
     juce::ColourGradient skull (juce::Colour (0xfffbf6ea).interpolatedWith (infectGlow, infection * 0.55f), faceCX - faceR * 0.45f, faceCY - faceR * 0.55f,
                                 boneShade, faceCX + faceR * 0.85f, faceCY + faceR * 0.85f, true);
-    skull.addColour (0.50, boneLight);
-    skull.addColour (0.80, boneShade);
-    skull.addColour (0.98, boneEdge.interpolatedWith (boneShade, 0.45f));
     g.setGradientFill (skull);
-    g.fillPath (skullOutline);
-    strokeRoundedPath (g, skullOutline, boneEdge, 1.6f);
+    g.fillEllipse (faceCX - faceR, faceCY - faceR, faceR * 2.0f, faceR * 2.0f);
+    g.setColour (boneEdge);
+    g.drawEllipse (faceCX - faceR, faceCY - faceR, faceR * 2.0f, faceR * 2.0f, 2.4f);
 
     // Soft sheen and faint jaw lines (drawn before the mouth so it covers them).
     juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.38f),
@@ -979,13 +937,11 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
                                 juce::Colours::white.withAlpha (0.0f),
                                 faceCX + faceR * 0.02f, faceCY - faceR * 0.62f, true);
     g.saveState();
-    g.reduceClipRegion (skullOutline, juce::AffineTransform());
+    juce::Path skullClip;
+    skullClip.addEllipse (faceCX - faceR, faceCY - faceR, faceR * 2.0f, faceR * 2.0f);
+    g.reduceClipRegion (skullClip, juce::AffineTransform());
     g.setGradientFill (sheen);
     g.fillEllipse (faceCX - faceR * 0.80f, faceCY - faceR * 0.95f, faceR * 0.80f, faceR * 0.60f);
-    juce::ColourGradient sideShadow (boneEdge.withAlpha (0.21f), sx (0.96f), sy (0.36f),
-                                      boneEdge.withAlpha (0.0f), sx (0.36f), sy (0.08f), true);
-    g.setGradientFill (sideShadow);
-    g.fillEllipse (sx (0.35f), sy (-0.24f), faceR * 1.1f, faceR * 1.40f);
     g.restoreState();
     for (int side = -1; side <= 1; side += 2)
     {
@@ -1004,37 +960,9 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
     crack.lineTo (faceCX + faceR * 0.20f, faceCY - faceR * 0.76f);
     crack.lineTo (faceCX + faceR * 0.12f, faceCY - faceR * 0.64f);
     strokeRoundedPath (g, crack, boneEdge.withAlpha (0.70f), 1.6f);
-    for (const float side : { -1.0f, 1.0f })
-    {
-        const float cheekX = sx (side * 0.66f);
-        g.setGradientFill (juce::ColourGradient (boneEdge.withAlpha (0.24f), cheekX, sy (0.27f),
-                                                boneEdge.withAlpha (0.0f), cheekX + faceR * 0.27f, sy (0.28f), true));
-        g.fillEllipse (cheekX - faceR * 0.24f, sy (0.08f), faceR * 0.48f, faceR * 0.32f);
-        juce::Path cheek;
-        cheek.startNewSubPath (sx (side * 0.83f), sy (0.05f));
-        cheek.quadraticTo (sx (side * 0.72f), sy (0.29f), sx (side * 0.48f), sy (0.30f));
-        strokeRoundedPath (g, cheek, boneLight.withAlpha (0.56f), 1.6f);
-    }
-    // Delicate suture branches and bone pores, deterministic across animation frames.
-    juce::Path suture;
-    suture.startNewSubPath (sx (0.12f), sy (-0.87f));
-    suture.lineTo (sx (-0.02f), sy (-0.80f));
-    suture.lineTo (sx (-0.07f), sy (-0.71f));
-    strokeRoundedPath (g, suture, boneEdge.withAlpha (0.35f), 0.75f);
-    if (! liteMode)
-    {
-        juce::Random pores (357);
-        for (int i = 0; i < 58; ++i)
-        {
-            const float dx = (pores.nextFloat() - 0.5f) * 1.68f;
-            const float dy = -0.82f + pores.nextFloat() * 0.54f;
-            if (dx * dx + dy * dy < 0.83f)
-            {
-                g.setColour (boneEdge.withAlpha (0.05f + pores.nextFloat() * 0.08f));
-                g.fillEllipse (sx (dx), sy (dy), 0.7f, 0.7f);
-            }
-        }
-    }
+    g.setColour (boneShade.withAlpha (0.28f));
+    g.fillEllipse (faceCX - faceR * 0.80f, faceCY + faceR * 0.02f, faceR * 0.36f, faceR * 0.22f);
+    g.fillEllipse (faceCX + faceR * 0.44f, faceCY + faceR * 0.02f, faceR * 0.36f, faceR * 0.22f);
 
     // Corruption: veins of the infection creep up the skull as the slider rises.
     if (infection > 0.02f)
@@ -1076,8 +1004,8 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
                     break;
                 }
             }
-            strokeRoundedPath (g, path, veinColour.withAlpha (0.19f * infection), faceR * 0.035f);
-            strokeRoundedPath (g, path, veinColour.withAlpha (0.65f * infection), faceR * 0.012f);
+            strokeRoundedPath (g, path, veinColour.withAlpha (0.35f * infection), faceR * 0.05f);
+            strokeRoundedPath (g, path, veinColour.withAlpha (0.85f * infection), faceR * 0.016f);
         }
     }
 
@@ -1099,12 +1027,7 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
         juce::Path socket;
         socket.addEllipse (ex, eyeY, eyeW, eyeH);
         socket.applyTransform (juce::AffineTransform::rotation (eyeTilt, eyeCX, eyeCY));
-        g.setColour (boneShade.withAlpha (0.75f));
-        g.fillPath (socket, juce::AffineTransform::translation (0.0f, 2.0f));
-        juce::ColourGradient cavity (juce::Colour (0xff08090a), eyeCX, eyeY,
-                                     juce::Colour (0xff36332e), eyeCX, eyeY + eyeH, false);
-        cavity.addColour (0.62, socketDark);
-        g.setGradientFill (cavity);
+        g.setColour (socketDark);
         g.fillPath (socket);
 
         // A small pale glint in each socket; it sits low when miserable.
@@ -1149,77 +1072,88 @@ void EndlessSmileInspiredAudioProcessorEditor::drawMascot (juce::Graphics& g)
     g.setColour (socketDark);
     g.fillPath (nose);
 
-    // Continuous closed-to-open mouth morph, with a smooth emergence of teeth.
+    // Mouth: a stitched frown at zero, turning to a smile and then a wide toothy grin.
     const float mouthHalfWidth = faceR * (0.43f + 0.35f * ease);
     const float mouthTopY = faceCY + faceR * (0.205f + 0.012f * t);
-    const float openLinear = juce::jlimit (0.0f, 1.0f, (t - 0.10f) / 0.90f);
-    const float openT = openLinear * openLinear * (3.0f - 2.0f * openLinear);
-    const float mouthDepth = faceR * (0.012f + 0.47f * openT);
-    const float curve = faceR * juce::jmap (ease, -0.10f, 0.20f);
-    const juce::Point<float> m0 (faceCX - mouthHalfWidth, mouthTopY);
-    const juce::Point<float> m1 (faceCX - mouthHalfWidth * 0.54f, mouthTopY + curve);
-    const juce::Point<float> m2 (faceCX + mouthHalfWidth * 0.54f, mouthTopY + curve);
-    const juce::Point<float> m3 (faceCX + mouthHalfWidth, mouthTopY);
-    juce::Path mouth;
-    mouth.startNewSubPath (m0);
-    mouth.cubicTo (m1, m2, m3);
-    mouth.cubicTo (faceCX + mouthHalfWidth * 0.82f, mouthTopY + curve + mouthDepth,
-                   faceCX - mouthHalfWidth * 0.82f, mouthTopY + curve + mouthDepth,
-                   faceCX - mouthHalfWidth, mouthTopY);
-    mouth.closeSubPath();
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0b0a0a), faceCX, mouthTopY + curve,
-                                            juce::Colour (0xff322a24), faceCX, mouthTopY + curve + mouthDepth, false));
-    g.fillPath (mouth);
-    strokeRoundedPath (g, mouth, boneEdge, 1.4f);
-    juce::Path seam;
-    seam.startNewSubPath (m0); seam.cubicTo (m1, m2, m3);
-    const float stitches = 1.0f - juce::jlimit (0.0f, 1.0f, openT * 4.5f);
-    if (stitches > 0.001f)
+    const float openT = juce::jlimit (0.0f, 1.0f, (t - 0.18f) / 0.82f);
+    const float mouthDepth = faceR * (0.04f + 0.44f * openT);
+
+    if (t < 0.30f)
     {
-        strokeRoundedPath (g, seam, socketDark.withAlpha (stitches), faceR * 0.035f);
+        const float frownAmount = 1.0f - juce::jlimit (0.0f, 1.0f, t / 0.30f);
+        const float cornerY = mouthTopY + faceR * 0.065f * frownAmount;
+        const float centreY = mouthTopY - faceR * 0.042f * frownAmount
+                            + faceR * 0.075f * (1.0f - frownAmount);
+        const juce::Point<float> m0 (faceCX - mouthHalfWidth, cornerY);
+        const juce::Point<float> m1 (faceCX - mouthHalfWidth * 0.40f, centreY);
+        const juce::Point<float> m2 (faceCX + mouthHalfWidth * 0.40f, centreY);
+        const juce::Point<float> m3 (faceCX + mouthHalfWidth, cornerY);
+        juce::Path closedMouth;
+        closedMouth.startNewSubPath (m0);
+        closedMouth.cubicTo (m1, m2, m3);
+        strokeRoundedPath (g, closedMouth, socketDark, faceR * 0.05f);
         for (int k = 1; k < 10; ++k)
         {
-            const auto pt = cubicAt ((float) k / 10.0f, m0, m1, m2, m3);
-            g.setColour (socketDark.withAlpha (stitches));
-            g.drawLine (pt.x, pt.y - faceR * 0.032f, pt.x, pt.y + faceR * 0.032f, 1.25f);
+            const juce::Point<float> tp = cubicAt ((float) k / 10.0f, m0, m1, m2, m3);
+            g.setColour (socketDark);
+            g.drawLine (tp.x, tp.y - faceR * 0.035f, tp.x, tp.y + faceR * 0.035f, 1.4f);
         }
     }
-    // Clip every tooth to the interior of the mouth, including transitional poses.
-    const float toothAlpha = juce::jlimit (0.0f, 1.0f, (openT - 0.03f) * 4.5f);
-    if (toothAlpha > 0.001f)
+    else
     {
-        g.saveState();
-        g.reduceClipRegion (mouth, juce::AffineTransform());
-        const auto drawTooth = [&] (float x, float y, float tw, float th, float alpha)
+        const float topCurveDepth = faceR * (0.045f + 0.17f * openT);
+        const float bottomY = mouthTopY + mouthDepth;
+        juce::Path mouth;
+        mouth.startNewSubPath (faceCX - mouthHalfWidth, mouthTopY);
+        mouth.cubicTo (faceCX - mouthHalfWidth * 0.54f, mouthTopY + topCurveDepth,
+                       faceCX + mouthHalfWidth * 0.54f, mouthTopY + topCurveDepth,
+                       faceCX + mouthHalfWidth, mouthTopY);
+        mouth.cubicTo (faceCX + mouthHalfWidth * 0.84f, bottomY - mouthDepth * 0.08f,
+                       faceCX + mouthHalfWidth * 0.43f, bottomY,
+                       faceCX, bottomY);
+        mouth.cubicTo (faceCX - mouthHalfWidth * 0.43f, bottomY,
+                       faceCX - mouthHalfWidth * 0.84f, bottomY - mouthDepth * 0.08f,
+                       faceCX - mouthHalfWidth, mouthTopY);
+        mouth.closeSubPath();
+        g.setColour (socketDark);
+        g.fillPath (mouth);
+        g.setColour (boneEdge);
+        g.strokePath (mouth, juce::PathStrokeType (1.8f));
+
+        const auto drawTooth = [&g, boneLight, boneEdge] (float cxTooth, float topY, float widthTooth, float heightTooth)
         {
-            juce::ColourGradient enamel (boneLight.withAlpha (alpha), x - tw * 0.4f, y,
-                                          boneShade.withAlpha (alpha), x + tw * 0.5f, y + th, false);
-            g.setGradientFill (enamel);
-            g.fillRoundedRectangle (x - tw * 0.5f, y, tw, th, 2.2f);
-            g.setColour (boneEdge.withAlpha (alpha * 0.85f));
-            g.drawRoundedRectangle (x - tw * 0.5f, y, tw, th, 2.2f, 0.85f);
+            g.setColour (boneLight);
+            g.fillRoundedRectangle (cxTooth - widthTooth * 0.5f, topY, widthTooth, heightTooth, 2.0f);
+            g.setColour (boneEdge);
+            g.drawRoundedRectangle (cxTooth - widthTooth * 0.5f, topY, widthTooth, heightTooth, 2.0f, 0.9f);
         };
-        for (int k = 0; k < 8; ++k)
+
+        // Upper teeth hang from the top edge (sized to stay inside the opening).
+        const float upperEdgeSag = 0.75f * topCurveDepth;
+        const float upperToothH = juce::jmax (2.0f, juce::jmin (faceR * (0.07f + 0.05f * openT),
+                                                                mouthDepth - upperEdgeSag - 1.0f));
+        const int upperCount = 8;
+        const float upperToothW = mouthHalfWidth * 1.64f / (float) upperCount - 1.6f;
+        for (int i = 0; i < upperCount; ++i)
         {
-            const float fraction = 0.12f + 0.76f * ((float) k + 0.5f) / 8.0f;
-            const auto pt = cubicAt (fraction, m0, m1, m2, m3);
-            const float tw = mouthHalfWidth * 0.185f - 0.7f;
-            const float th = faceR * (0.05f + 0.09f * openT);
-            drawTooth (pt.x, pt.y, tw, th, toothAlpha);
+            const float u = -0.82f + 1.64f * ((float) i + 0.5f) / (float) upperCount;
+            const float topY = mouthTopY + upperEdgeSag * (1.0f - u * u);
+            drawTooth (faceCX + u * mouthHalfWidth, topY - 1.0f, upperToothW, upperToothH);
         }
-        const float lowerAlpha = juce::jlimit (0.0f, 1.0f, (openT - 0.38f) * 3.4f);
-        if (lowerAlpha > 0.001f)
+
+        // Lower teeth appear once the jaw is open enough.
+        if (mouthDepth > faceR * 0.26f)
         {
-            const juce::Point<float> b1 (faceCX + mouthHalfWidth * 0.82f, mouthTopY + curve + mouthDepth);
-            const juce::Point<float> b2 (faceCX - mouthHalfWidth * 0.82f, mouthTopY + curve + mouthDepth);
-            for (int k = 0; k < 6; ++k)
+            const float lowerToothH = faceR * (0.06f + 0.045f * openT);
+            const int lowerCount = 6;
+            const float lowerToothW = mouthHalfWidth * 1.24f / (float) lowerCount - 1.6f;
+            for (int i = 0; i < lowerCount; ++i)
             {
-                const auto pt = cubicAt (0.23f + 0.54f * ((float) k + 0.5f) / 6.0f, m3, b1, b2, m0);
-                const float th = faceR * (0.044f + 0.06f * openT);
-                drawTooth (pt.x, pt.y - th, mouthHalfWidth * 0.16f, th, lowerAlpha);
+                const float u = -0.62f + 1.24f * ((float) i + 0.5f) / (float) lowerCount;
+                const float edgeY = mouthTopY + mouthDepth * (1.0f - u * u * std::fabs (u));
+                drawTooth (faceCX + u * mouthHalfWidth, edgeY - lowerToothH, lowerToothW, lowerToothH + 1.0f);
             }
         }
-        g.restoreState();
     }
 
     g.restoreState();  // end of tilted skull
@@ -1239,7 +1173,7 @@ void EndlessSmileInspiredAudioProcessorEditor::resized()
     mascotNeedsRender = true;
 
     const auto bounds = getLocalBounds();
-    const int dialWidth = juce::jmin (280, juce::roundToInt ((float) bounds.getHeight() * 0.44f));
+    const int dialWidth = juce::jmin (280, juce::roundToInt ((float) bounds.getHeight() * 0.40f));
     // Reserve space for the label below the ring; the hover value sits above it.
     const int dialHeight = dialWidth + 42;
     const int dialX = juce::roundToInt ((float) bounds.getWidth() * 0.39f) - dialWidth / 2;
@@ -1255,26 +1189,90 @@ void EndlessSmileInspiredAudioProcessorEditor::resized()
     nextPresetButton.setBounds (leftMargin + controlWidth - 44, presetY + 9, 62, 52);
 
     const int moonR = juce::roundToInt ((float) getHeight() * 0.072f);
-    const int moonX = juce::roundToInt ((float) getWidth() * 0.575f);
+    const int moonX = juce::roundToInt ((float) getWidth() * 0.558f);
     const int moonY = juce::roundToInt ((float) getHeight() * 0.17f);
-    moonButton.setBounds (moonX - moonR, moonY - moonR, moonR * 2, moonR * 2 + 14);
-    settingsBounds = { 26, 41, juce::jmin (205, dialX - 38), 152 };
-    const int px = settingsBounds.getX() + 10, py = settingsBounds.getY();
-    const int pw = settingsBounds.getWidth() - 20;
-    syncButton.setBounds (px, py + 37, (pw - 6) / 2, 24);
-    liteButton.setBounds (px + (pw + 6) / 2, py + 37, (pw - 6) / 2, 24);
-    skinButton.setBounds (px, py + 66, pw, 24);
-    corruption.setBounds (px, py + 114, pw, 25);
+    moonButton.setBounds (moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+    if (! settingsCustomized) settingsBounds = { 14, 40, juce::jlimit (160, 198, dialX - 24), 160 };
+    layoutSettings (settingsBounds);
+}
+
+void EndlessSmileInspiredAudioProcessorEditor::layoutSettings (juce::Rectangle<int> requested)
+{
+    constexpr int margin = 12;
+    const int maxW = juce::jmax (160, juce::jmin (380, getWidth() - margin * 2));
+    const int maxH = juce::jmax (150, juce::jmin (280, getHeight() - margin * 2));
+    const int w = juce::jlimit (160, maxW, requested.getWidth());
+    const int h = juce::jlimit (150, maxH, requested.getHeight());
+    const int x = juce::jlimit (margin, juce::jmax (margin, getWidth() - w - margin), requested.getX());
+    const int y = juce::jlimit (margin, juce::jmax (margin, getHeight() - h - margin), requested.getY());
+    const auto previous = settingsBounds;
+    settingsBounds = { x, y, w, h };
+    settingsPanel.setBounds (settingsBounds);
+    const int px = x + 10, pw = w - 20;
+    const int extra = h - 150, rowH = 24 + extra / 6;
+    syncButton.setBounds (px, y + 34, (pw - 6) / 2, rowH);
+    liteButton.setBounds (px + (pw + 6) / 2, y + 34, (pw - 6) / 2, rowH);
+    skinButton.setBounds (px, y + 63 + extra / 4, pw, rowH);
+    corruption.setBounds (px, y + h - 37, pw - 12, 25);
+    if (settingsOpen) repaint (previous.getUnion (settingsBounds).expanded (2));
+}
+
+void EndlessSmileInspiredAudioProcessorEditor::SettingsPanel::paint (juce::Graphics& g)
+{
+    const auto b = getLocalBounds().toFloat();
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff222526), 0.0f, 0.0f,
+                                            juce::Colour (0xff101213), 0.0f, b.getBottom(), false));
+    g.fillRoundedRectangle (b, 8.0f);
+    g.setColour (juce::Colour (0xff8e9189).withAlpha (0.72f));
+    g.drawRoundedRectangle (b.reduced (0.5f), 8.0f, 1.0f);
+    g.setColour (juce::Colour (0xffe9e2cf));
+    g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
+    g.drawText ("SETTINGS", 12, 6, getWidth() - 42, 21, juce::Justification::centredLeft);
+    g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    g.drawText ("CORRUPTION", 14, getHeight() - 53, getWidth() - 28, 14, juce::Justification::centredLeft);
+    const float right = (float) getWidth(), bottom = (float) getHeight();
+    g.setColour (juce::Colour (0xffbbbdb8));
+    g.drawLine (right - 21.0f, 12.0f, right - 12.0f, 21.0f, 1.3f);
+    g.drawLine (right - 21.0f, 21.0f, right - 12.0f, 12.0f, 1.3f);
+    for (int i = 0; i < 3; ++i)
+    {
+        const float d = 5.0f + (float) i * 4.0f;
+        g.drawLine (right - d, bottom - 3.0f, right - 3.0f, bottom - d, 1.0f);
+    }
+}
+
+void EndlessSmileInspiredAudioProcessorEditor::SettingsPanel::mouseDown (const juce::MouseEvent& e)
+{
+    dragMode = 0;
+    const auto pos = e.getPosition();
+    if (pos.y < 29 && pos.x >= getWidth() - 31) { editor.setSettingsOpen (false); return; }
+    if (pos.x >= getWidth() - 20 && pos.y >= getHeight() - 20) dragMode = 2;
+    else if (pos.y < 30) dragMode = 1;
+    startBounds = editor.settingsBounds;
+    startPoint = e.getScreenPosition();
+}
+
+void EndlessSmileInspiredAudioProcessorEditor::SettingsPanel::mouseDrag (const juce::MouseEvent& e)
+{
+    const auto delta = e.getScreenPosition() - startPoint;
+    if (dragMode != 0) editor.settingsCustomized = true;
+    if (dragMode == 1) editor.layoutSettings (startBounds.translated (delta.x, delta.y));
+    else if (dragMode == 2) editor.layoutSettings (startBounds.withSize (startBounds.getWidth() + delta.x, startBounds.getHeight() + delta.y));
 }
 
 void EndlessSmileInspiredAudioProcessorEditor::setSettingsOpen (bool open)
 {
     settingsOpen = open;
     moonButton.setToggleState (open, juce::dontSendNotification);
+    settingsPanel.setVisible (open);
+    if (open) settingsPanel.toFront (false);
     for (auto* control : { static_cast<juce::Component*> (&syncButton), static_cast<juce::Component*> (&liteButton),
                           static_cast<juce::Component*> (&skinButton), static_cast<juce::Component*> (&corruption) })
+    {
         control->setVisible (open);
-    repaint (settingsBounds);
+        if (open) control->toFront (false);
+    }
+    repaint (settingsBounds.expanded (2));
     moonButton.repaint();
 }
 
@@ -1336,7 +1334,7 @@ void EndlessSmileInspiredAudioProcessorEditor::saveUiState()
 juce::Rectangle<int> EndlessSmileInspiredAudioProcessorEditor::getBatBounds() const
 {
     const float moonR = (float) getHeight() * 0.072f;
-    return { juce::roundToInt ((float) getWidth() * 0.575f - moonR * 2.2f),
+    return { juce::roundToInt ((float) getWidth() * 0.558f - moonR * 2.2f),
              juce::roundToInt ((float) getHeight() * 0.17f - moonR * 2.2f),
              juce::roundToInt (moonR * 5.8f), juce::roundToInt (moonR * 4.0f) };
 }
@@ -1348,7 +1346,7 @@ void EndlessSmileInspiredAudioProcessorEditor::drawBats (juce::Graphics& g) cons
 
     // Wing beats are locked to the host beat (two flaps per beat), so the bats keep time.
     const float w = (float) getWidth(), h = (float) getHeight();
-    const float moonX = w * 0.575f, moonY = h * 0.17f, moonR = h * 0.072f;
+    const float moonX = w * 0.558f, moonY = h * 0.17f, moonR = h * 0.072f;
     const float twoPi = juce::MathConstants<float>::twoPi;
     const auto bat = [&] (float bx, float by, float size, float offset)
     {
@@ -1481,7 +1479,11 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
             g.setColour (pencil.withAlpha (0.10f + pencilRandom.nextFloat() * 0.25f));
             g.fillEllipse (pencilRandom.nextFloat() * w, pencilRandom.nextFloat() * h * 0.6f, 1.2f, 1.2f);
         }
-        const float inkMoonX = w * 0.575f, inkMoonY = h * 0.17f, inkMoonR = h * 0.072f;
+        const float inkMoonX = w * 0.558f, inkMoonY = h * 0.17f, inkMoonR = h * 0.072f;
+        g.setColour (pencil.withAlpha (0.80f));
+        g.fillEllipse (inkMoonX - inkMoonR, inkMoonY - inkMoonR, inkMoonR * 2.0f, inkMoonR * 2.0f);
+        g.setColour (juce::Colour (0xff929087).withAlpha (0.6f));
+        g.fillEllipse (inkMoonX - inkMoonR * 0.58f, inkMoonY - inkMoonR * 0.3f, inkMoonR * 0.46f, inkMoonR * 0.46f);
         g.setColour (pencil.withAlpha (0.55f));
         g.drawEllipse (inkMoonX - inkMoonR, inkMoonY - inkMoonR, inkMoonR * 2.0f, inkMoonR * 2.0f, 1.2f);
 
@@ -1580,7 +1582,7 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
     g.drawLine (0.0f, fenceY + h * 0.045f, w, fenceY + h * 0.045f, 1.5f);
 
     // Moon with a soft halo, between the dial and the skeleton.
-    const float moonX = w * 0.575f;
+    const float moonX = w * 0.558f;
     const float moonY = h * 0.17f;
     const float moonR = h * 0.072f;
     g.setGradientFill (juce::ColourGradient (C (sc.moonHalo).withAlpha (0.26f), moonX, moonY,
@@ -1789,11 +1791,11 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
     {
         const float webCx = 16.0f, webCy = 16.0f, webR = h * 0.17f;
         const float quarter = juce::MathConstants<float>::halfPi;
-        g.setColour (juce::Colour (0xffd9e4f0).withAlpha (0.24f));
+        g.setColour (juce::Colour (0xffd9e4f0).withAlpha (0.46f));
         for (int spoke = 0; spoke <= 6; ++spoke)
         {
             const float a = (float) spoke * quarter / 6.0f;
-            g.drawLine (webCx, webCy, webCx + std::cos (a) * webR, webCy + std::sin (a) * webR, 0.8f);
+            g.drawLine (webCx, webCy, webCx + std::cos (a) * webR, webCy + std::sin (a) * webR, 1.05f);
         }
         for (int ring = 1; ring <= 4; ++ring)
         {
@@ -1812,7 +1814,7 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
                     strand.quadraticTo (webCx + std::cos (am) * r * 0.90f, webCy + std::sin (am) * r * 0.90f, px, py);
                 }
             }
-            g.strokePath (strand, juce::PathStrokeType (0.8f));
+            g.strokePath (strand, juce::PathStrokeType (1.0f));
         }
     }
 
@@ -1859,7 +1861,7 @@ juce::Rectangle<int> EndlessSmileInspiredAudioProcessorEditor::getCharacterBound
 {
     // Everything the animated character can touch lies right of this line, clear of
     // the dial and cassette, so animation never forces those controls to repaint.
-    const int x = juce::roundToInt ((float) getWidth() * 0.49f);
+    const int x = juce::roundToInt ((float) getWidth() * 0.46f);
     return { x, 0, getWidth() - x, getHeight() };
 }
 

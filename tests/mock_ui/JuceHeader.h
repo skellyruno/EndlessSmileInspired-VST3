@@ -267,6 +267,7 @@ namespace juce
     struct MouseCursor { enum StandardCursorType { NormalCursor, PointingHandCursor }; MouseCursor (StandardCursorType = NormalCursor) {} };
     class LookAndFeel { public: virtual ~LookAndFeel() = default; void setColour (int, Colour) {} };
 
+    struct MouseEvent { Point<int> getPosition() const { return {}; } Point<int> getScreenPosition() const { return {}; } };
     class Component
     {
     public:
@@ -274,6 +275,9 @@ namespace juce
         virtual void paint (Graphics&) {}
         virtual void paintOverChildren (Graphics&) {}
         virtual void resized() {}
+        virtual void mouseDown (const MouseEvent&) {}
+        virtual void mouseDrag (const MouseEvent&) {}
+        void toFront (bool) {}
         void addAndMakeVisible (Component&) {} void addChildComponent (Component&) {}
         void setBounds (int, int, int, int) {} void setBounds (Rectangle<int>) {}
         Rectangle<int> getLocalBounds() const { return { 0, 0, mw, mh }; }
