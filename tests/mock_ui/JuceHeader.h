@@ -8,6 +8,7 @@
 
 namespace juce
 {
+    template<typename T> bool approximatelyEqual (T a, T b) { return a == b; }
     using uint8 = std::uint8_t;
     using int64 = std::int64_t;
     enum NotificationType { dontSendNotification, sendNotification, sendNotificationSync, sendNotificationAsync };
@@ -198,6 +199,7 @@ namespace juce
         Image() = default;
         Image (PixelFormat f, int w, int h, bool clear) : fmt (f), width (w), height (h) { (void) clear; }
         bool isValid() const { return width > 0 && height > 0; }
+        void clear (Rectangle<int>, Colour) {}
         int getWidth() const { return width; } int getHeight() const { return height; }
         Rectangle<int> getBounds() const { return { 0, 0, width, height }; }
         Image rescaled (int w, int h, int /*Graphics::ResamplingQuality*/ = 1) const { return Image (fmt, w, h, true); }
@@ -282,6 +284,7 @@ namespace juce
         void setLookAndFeel (LookAndFeel*) {} void setInterceptsMouseClicks (bool, bool) {} void setOpaque (bool) {}
         void setWantsKeyboardFocus (bool) {} void setBufferedToImage (bool) {} void setSize (int, int) {}
         bool isShowing() const { return true; }
+        void setVisible (bool) {} void setComponentID (const String&) {}
         bool isMouseButtonDown() const { return false; } bool isMouseOver (bool = false) const { return false; }
         void setColour (int, Colour) {}
         Rectangle<int> getBoundsInParent() const { return getBounds(); }

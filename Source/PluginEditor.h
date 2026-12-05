@@ -22,6 +22,8 @@ public:
     // Position of the category tab along the cassette's preset timeline (0 = first
     // preset, 1 = last). Animated by the editor so the tab slides between presets.
     void setCassetteTabPosition (float newPosition) noexcept { cassetteTabPosition = newPosition; }
+    void setSkinIndex (int index) noexcept { skinIndex = juce::jlimit (0, 3, index); }
+    juce::Colour skin (juce::uint32 argb) const;
 
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos,
                            float minSliderPos, float maxSliderPos, juce::Slider::SliderStyle,
@@ -29,6 +31,7 @@ public:
 
 private:
     float cassetteTabPosition = 0.0f;
+    int skinIndex = 0;
 
     // Everything on the dial that does not depend on the value is drawn once into
     // this image (at physical resolution) and reused, so dragging stays cheap.
@@ -59,6 +62,11 @@ private:
     void rebuildBackgroundCache (float scale);
     void applySkin();
     void saveUiState();
+    void setSettingsOpen (bool open);
+    void drawMascot (juce::Graphics&);
+    void drawPanelChrome (juce::Graphics&) const;
+    void drawFog (juce::Graphics&);
+    juce::Colour skin (juce::uint32 argb) const { return lookAndFeel.skin (argb); }
     void drawBats (juce::Graphics&) const;
     juce::Rectangle<int> getBatBounds() const;
     void ensureFogImages();
@@ -67,7 +75,7 @@ private:
     juce::Rectangle<int> getFogTopBand() const;
     juce::Rectangle<int> getCharacterBounds() const;
 
-    EndlessSmileInspiredAudioProcessor& processor;
+    EndlessSmileInspiredAudioProcessor& owner;
     // Declare the LookAndFeel before the controls so it outlives them.
     EndlessSmileInspiredLookAndFeel lookAndFeel;
     juce::Slider intensity;
@@ -75,7 +83,13 @@ private:
     juce::TextButton previousPresetButton;
     juce::TextButton nextPresetButton;
     juce::Slider corruption;
-    juce::TextButton syncButton, liteButton, skinButton;
+    juce::TextButton syncButton, liteButton, skinButton, moonButton;
+    juce::Rectangle<int> settingsBounds;
+    bool settingsOpen = false;
+    juce::Image mascotCache;
+    float mascotScale = 0.0f;
+    bool mascotNeedsRender = true;
+    double mascotRenderMs = 0.0;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> intensityAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> presetAttachment;
@@ -110,14 +124,12 @@ private:
     // Self-tuning: if a repaint pass is slow, the decorative fog updates less often.
     double paintStartMs = 0.0;
     float paintPeakMs = 0.0f;
-    int fogInterval = 4;                 // timer ticks between fog repaints (30 Hz timer)
     bool skipCostSample = false;
     bool characterDirty = false;
 
     // Tileable fog texture, scrolled horizontally over the whole plugin.
     juce::Image fogTexture;
-    float fogOffsetA = 0.0f;
-    float fogOffsetB = 0.0f;
+    static constexpr float fogOffsetA = 0.0f, fogOffsetB = 0.31f;
     bool intensityHover = false;
     bool corruptionHover = false;
 

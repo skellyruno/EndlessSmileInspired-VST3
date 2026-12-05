@@ -34,11 +34,16 @@ target_link_libraries(EndlessSmileInspired PRIVATE
 option(SKELL_SMILE_UI_CAPTURE "Build the native Skell Smile QA capture adapter" OFF)
 if(SKELL_SMILE_UI_CAPTURE)
     juce_add_console_app(SkellSmileCapture PRODUCT_NAME "Skell Smile QA Capture")
+    # The plugin's PUBLIC JUCE_STANDALONE_APPLICATION definition is authoritative
+    # for this adapter; remove the conflicting console-app default, not warnings.
+    get_target_property(_capture_defs SkellSmileCapture COMPILE_DEFINITIONS)
+    list(REMOVE_ITEM _capture_defs "JUCE_STANDALONE_APPLICATION=1")
+    set_property(TARGET SkellSmileCapture PROPERTY COMPILE_DEFINITIONS "${_capture_defs}")
     target_sources(SkellSmileCapture PRIVATE tests/ui_capture.cpp)
     target_include_directories(SkellSmileCapture PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/EndlessSmileInspired_artefacts/JuceLibraryCode")
     target_compile_features(SkellSmileCapture PRIVATE cxx_std_17)
-    target_link_libraries(SkellSmileCapture PRIVATE EndlessSmileInspired
+    target_link_libraries(SkellSmileCapture PRIVATE EndlessSmileInspired EndlessSmileAssets
         juce::juce_audio_utils juce::juce_dsp
         juce::juce_recommended_config_flags)
 endif()

@@ -8,5 +8,14 @@
   "target": "SkellSmileCapture",
   "option": "SKELL_SMILE_UI_CAPTURE",
   "juce_tag": "8.0.4",
-  "verification": "Opt-in actual editor snapshot adapter; four scenes, no physical DAW or hover claim. Requires exact JUCE pin and Quick4 local audit."
+  "verification": "Native capture adapter supports --output, seven actual JUCE scenes, and --live for Quick4 X11 pointer QA. Local Debug evidence; physical DAW/release remains separate.",
+  "scenes": [
+    "idle.png",
+    "active.png",
+    "compact.png",
+    "large.png",
+    "settings.png",
+    "settings-compact.png",
+    "lite.png"
+  ]
 }
