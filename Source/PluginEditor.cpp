@@ -44,6 +44,54 @@ namespace
                         juce::PathStrokeType::rounded));
     }
 
+    // Deterministic lunar relief, evaluated only on a background cache rebuild.
+    float lunarNoise (float x, float y) noexcept
+    {
+        const int ix = (int) std::floor (x), iy = (int) std::floor (y);
+        const auto hash = [] (int a, int b)
+        {
+            auto n = (juce::uint32) a * 374761393u + (juce::uint32) b * 668265263u + 1274126177u;
+            n = (n ^ (n >> 13u)) * 1274126177u;
+            return (float) (n & 65535u) / 65535.0f;
+        };
+        float fx = x - (float) ix, fy = y - (float) iy;
+        fx = fx*fx*(3.0f-2.0f*fx); fy = fy*fy*(3.0f-2.0f*fy);
+        return juce::jmap (fy, juce::jmap (fx, hash (ix,iy), hash (ix+1,iy)),
+                               juce::jmap (fx, hash (ix,iy+1), hash (ix+1,iy+1)));
+    }
+    void drawLunarSurface (juce::Graphics& g, float cx, float cy, float radius, float scale,
+                           juce::Colour light, juce::Colour dark)
+    {
+        const int size = juce::jlimit (48, 384, juce::roundToInt (radius*scale*3.0f));
+        juce::Image surface (juce::Image::ARGB, size, size, true);
+        {
+            juce::Image::BitmapData data (surface, juce::Image::BitmapData::writeOnly);
+            struct Crater { float x,y,r; };
+            constexpr Crater craters[] {{-.48f,-.31f,.23f},{.29f,-.42f,.18f},{.39f,.35f,.16f},
+                {-.22f,.53f,.10f},{.09f,.18f,.08f},{-.63f,.12f,.09f},{.06f,-.69f,.07f},{.62f,-.05f,.10f}};
+            const float half = (float) size * .5f;
+            for (int py=0; py<size; ++py) for (int px=0; px<size; ++px)
+            {
+                const float u=((float)px+.5f-half)/half, v=((float)py+.5f-half)/half;
+                const float rr=u*u+v*v;
+                if (rr>=1.0f) continue;
+                float tone=.40f+.42f*std::sqrt(1.0f-rr)-.14f*u-.13f*v;
+                tone+=(lunarNoise(u*3.4f+11.0f,v*3.4f+9.0f)-.5f)*.43f;
+                tone+=(lunarNoise(u*19.0f+20.0f,v*19.0f+31.0f)-.5f)*.24f;
+                tone+=(lunarNoise(u*68.0f,v*68.0f)-.5f)*.09f;
+                for (const auto& c:craters)
+                {
+                    const float dx=(u-c.x)/c.r, dy=(v-c.y)/c.r, d2=dx*dx+dy*dy;
+                    if (d2<1.54f)
+                        tone+=-.21f*juce::jmax(0.0f,1.0f-d2)+juce::jmax(0.0f,1.0f-std::abs(std::sqrt(d2)-.90f)*5.0f)*(.10f+.09f*(dx+dy));
+                }
+                data.setPixelColour(px,py,dark.interpolatedWith(light,juce::jlimit(0.0f,1.0f,tone))
+                    .withAlpha(juce::jlimit(0.0f,1.0f,(1.0f-std::sqrt(rr))*half)));
+            }
+        }
+        g.drawImage(surface,juce::Rectangle<float>(cx-radius,cy-radius,2.0f*radius,2.0f*radius));
+    }
+
 }
 
 juce::Colour EndlessSmileInspiredLookAndFeel::skin (juce::uint32 argb) const
@@ -62,7 +110,7 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         return;
     const float cx = (float) x + (float) width * 0.5f;
     const float cy = (float) y + side * 0.57f;
-    const float radius = side * 0.401f;
+    const float radius = side * 0.385f;
     const float start = rotaryStartAngle, end = rotaryEndAngle;
     const float scale = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
     const juce::Rectangle<int> area (x, y, width, height);
@@ -79,11 +127,11 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         gg.setColour (juce::Colour (0xff090a0b));
         gg.fillEllipse (cx - radius - 2.0f, cy - radius + 3.0f, radius * 2.0f + 4.0f, radius * 2.0f + 4.0f);
         // Neutral, satin metal hardware; all machining and shadows are cached.
-        juce::ColourGradient metal (juce::Colour (0xfff4f5f3), cx, cy - radius,
+        juce::ColourGradient metal (juce::Colour (0xfff8f9f5), cx, cy - radius,
                                     juce::Colour (0xff17191a), cx, cy + radius, false);
-        metal.addColour (0.15, juce::Colour (0xffc9cbcb));
-        metal.addColour (0.40, juce::Colour (0xff9da09f));
-        metal.addColour (0.72, juce::Colour (0xff5a5c5b));
+        metal.addColour (0.15, juce::Colour (0xffd9dad7));
+        metal.addColour (0.40, juce::Colour (0xffafb1ad));
+        metal.addColour (0.72, juce::Colour (0xff666a67));
         metal.addColour (0.96, juce::Colour (0xff353736));
         gg.setGradientFill (metal);
         disc (radius);
@@ -94,35 +142,37 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
             const float dy = radius * (float) line / (float) (lines + 1);
             const float dx = std::sqrt (juce::jmax (0.0f, radius * radius - dy * dy)) * 0.98f;
             gg.setColour ((line % 3 == 0 ? juce::Colours::white : juce::Colours::black)
-                              .withAlpha (0.015f + 0.08f * grain.nextFloat()));
-            gg.drawLine (cx - dx, cy + dy, cx + dx, cy + dy, 0.4f / scale);
+                              .withAlpha (0.009f + 0.045f * grain.nextFloat()));
+            const float from = cx - dx + grain.nextFloat() * dx * 0.20f;
+            const float to = cx + dx - grain.nextFloat() * dx * 0.20f;
+            gg.drawLine (from, cy + dy, to, cy + dy, 0.48f / scale);
         }
         gg.setColour (juce::Colour (0xffe1e1dc).withAlpha (0.65f));
         gg.drawEllipse (cx - radius, cy - radius, 2.0f * radius, 2.0f * radius, 1.0f);
         gg.setColour (juce::Colour (0xff333636));
-        disc (radius * 0.705f);
+        disc (radius * 0.752f);
         juce::ColourGradient hub (juce::Colour (0xff161819), cx - radius * 0.55f, cy - radius * 0.55f,
                                   juce::Colour (0xff070809), cx + radius * 0.60f, cy + radius * 0.60f, true);
         hub.addColour (0.54, juce::Colour (0xff232526));
         gg.setGradientFill (hub);
-        disc (radius * 0.684f);
+        disc (radius * 0.733f);
         gg.setColour (juce::Colours::white.withAlpha (0.17f));
-        gg.drawEllipse (cx - radius * 0.684f, cy - radius * 0.684f, radius * 1.368f, radius * 1.368f, 0.9f);
+        gg.drawEllipse (cx - radius * 0.733f, cy - radius * 0.733f, radius * 1.466f, radius * 1.466f, 0.9f);
         juce::Path track;
-        const float arcR = radius * 1.13f;
+        const float arcR = radius * 1.19f;
         track.addCentredArc (cx, cy, arcR, arcR, 0.0f, start, end, true);
-        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.075f);
+        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.089f);
         for (const auto angle : { start, end })
         {
             const float ex = cx + std::sin (angle) * arcR, ey = cy - std::cos (angle) * arcR;
-            const float mark = radius * 0.066f;
+            const float mark = radius * 0.078f;
             gg.setColour (juce::Colour (0xffa3a5a4));
             gg.fillEllipse (ex - mark, ey - mark, mark * 2.0f, mark * 2.0f);
         }
         gg.setColour (juce::Colour (0xffe9e2cf));
-        gg.setFont (juce::Font (juce::FontOptions (14.0f, juce::Font::bold)));
+        gg.setFont (juce::Font (juce::FontOptions (15.0f, juce::Font::bold)));
         gg.drawText ("INTENSITY", juce::roundToInt (cx - side * 0.5f),
-                     juce::roundToInt (cy + radius * 1.17f + 6.0f),
+                     juce::roundToInt (cy + radius * 1.22f + 8.0f),
                      juce::roundToInt (side), 20, juce::Justification::centred);
         dialCacheArea = area;
         dialCacheWidth = cacheW;
@@ -133,53 +183,58 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
     }
 
     // One cached, asymmetric black lever, indexed at its pointed end.
-    const int capPx = juce::jmax (2, juce::roundToInt (radius * 2.0f * scale));
+    const int capPx = juce::jmax (2, juce::roundToInt (radius * 2.48f * scale));
     if (! knobCapImage.isValid() || knobCapImage.getWidth() != capPx)
     {
         knobCapImage = juce::Image (juce::Image::ARGB, capPx, capPx, true);
         juce::Graphics kg (knobCapImage);
-        const float q = (float) capPx * 0.5f;
-        kg.addTransform (juce::AffineTransform::scale (q).translated (q, q));
+        const float q = (float) capPx / 2.48f;
+        kg.addTransform (juce::AffineTransform::scale (q).translated ((float) capPx*.5f,(float) capPx*.5f));
         juce::Path lever;
-        lever.startNewSubPath (-0.06f, -0.98f);
-        lever.cubicTo (-0.35f, -0.88f, -0.46f, -0.32f, -0.43f, 0.14f);
-        lever.lineTo (-0.39f, 0.85f);
-        lever.quadraticTo (-0.39f, 0.90f, -0.34f, 0.90f);
-        lever.lineTo (0.34f, 0.90f);
-        lever.quadraticTo (0.39f, 0.90f, 0.39f, 0.85f);
-        lever.lineTo (0.43f, 0.18f);
-        lever.cubicTo (0.46f, -0.25f, 0.22f, -0.77f, -0.06f, -0.98f);
+        lever.startNewSubPath (-.025f,-1.115f);
+        lever.cubicTo (-.30f,-.99f,-.53f,-.52f,-.52f,-.04f);
+        lever.cubicTo (-.52f,.33f,-.46f,.73f,-.43f,1.015f);
+        lever.quadraticTo (-.42f,1.055f,-.38f,1.055f);
+        lever.lineTo (.39f,1.005f);
+        lever.quadraticTo (.435f,1.005f,.438f,.96f);
+        lever.cubicTo (.50f,.58f,.50f,.17f,.46f,-.11f);
+        lever.cubicTo (.39f,-.54f,.19f,-.91f,-.025f,-1.115f);
         lever.closeSubPath();
-        kg.setColour (juce::Colours::black.withAlpha (0.65f));
-        kg.fillPath (lever, juce::AffineTransform::translation (0.025f, 0.055f));
-        juce::ColourGradient finish (juce::Colour (0xff060708), -0.5f, 0.0f,
-                                     juce::Colour (0xff070809), 0.48f, 0.0f, false);
-        finish.addColour (0.22, juce::Colour (0xff17191a));
-        finish.addColour (0.43, juce::Colour (0xff252829));
-        finish.addColour (0.61, juce::Colour (0xff111213));
-        kg.setGradientFill (finish);
-        kg.fillPath (lever);
-        // Narrow reflected light crosses the curved black Bakelite blade, like a physical dial.
-        kg.saveState();
-        kg.reduceClipRegion (lever, juce::AffineTransform());
-        juce::ColourGradient reflection (juce::Colours::transparentWhite, -0.07f, -0.36f,
-                                         juce::Colours::transparentWhite, 0.08f, 0.27f, false);
-        reflection.addColour (0.32, juce::Colours::white.withAlpha (0.04f));
-        reflection.addColour (0.47, juce::Colours::white.withAlpha (0.20f));
-        reflection.addColour (0.52, juce::Colours::white.withAlpha (0.90f));
-        reflection.addColour (0.58, juce::Colours::white.withAlpha (0.13f));
-        kg.setGradientFill (reflection);
-        kg.fillRect (-0.48f, -1.0f, 0.96f, 2.0f);
+        kg.setColour(juce::Colours::black.withAlpha(.58f));
+        kg.fillPath(lever,juce::AffineTransform::translation(.025f,.075f));
+        kg.setColour(juce::Colour(0xff090a0a));
+        kg.fillPath(lever,juce::AffineTransform::translation(.015f,.04f));
+        juce::ColourGradient finish(juce::Colour(0xff020303),-.53f,0.0f,juce::Colour(0xff070808),.51f,0.0f,false);
+        finish.addColour(.13,juce::Colour(0xff171919));
+        finish.addColour(.28,juce::Colour(0xff0c0d0d));
+        finish.addColour(.52,juce::Colour(0xff080909));
+        finish.addColour(.77,juce::Colour(0xff111313));
+        finish.addColour(.94,juce::Colour(0xff1c1d1c));
+        kg.setGradientFill(finish); kg.fillPath(lever);
+        kg.saveState(); kg.reduceClipRegion(lever,juce::AffineTransform());
+        // A soft curved specular band follows the molded face, without a hard-edged patch.
+        juce::Path highlight;
+        highlight.startNewSubPath (-0.58f, -0.095f);
+        highlight.cubicTo (-0.24f, -0.11f, 0.18f, 0.015f, 0.54f, 0.19f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.025f), 0.28f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.035f), 0.16f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.07f), 0.075f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.17f), 0.038f);
+        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.66f), 0.018f);
+        juce::Random speckles(723);
+        for(int i=0;i<1000;++i)
+        {
+            const float xg=speckles.nextFloat()-.5f,yg=speckles.nextFloat()*2.2f-1.1f;
+            kg.setColour(juce::Colours::white.withAlpha(.012f+.022f*speckles.nextFloat()));
+            kg.fillEllipse(xg,yg,.008f,.006f);
+        }
         kg.restoreState();
-        kg.setColour (juce::Colour (0xff838789).withAlpha (0.42f));
-        kg.strokePath (lever, juce::PathStrokeType (0.009f));
+        kg.setColour(juce::Colour(0xffb4b8b4).withAlpha(.30f));
+        kg.strokePath(lever,juce::PathStrokeType(.007f));
         juce::Path tip;
-        tip.startNewSubPath (-0.06f, -0.98f);
-        tip.lineTo (-0.16f, -0.92f);
-        tip.lineTo (-0.025f, -0.83f);
-        tip.closeSubPath();
-        kg.setColour (juce::Colour (0xffe1e2dd));
-        kg.fillPath (tip);
+        tip.startNewSubPath(-.025f,-1.115f); tip.quadraticTo(-.08f,-1.085f,-.13f,-1.045f);
+        tip.lineTo(.025f,-.965f); tip.lineTo(.045f,-1.046f); tip.closeSubPath();
+        kg.setColour(juce::Colour(0xffe7e8e3)); kg.fillPath(tip);
     }
     const float t = juce::jlimit (0.0f, 1.0f, sliderPosProportional);
     const float current = start + (end - start) * t;
@@ -263,15 +318,15 @@ void EndlessSmileInspiredLookAndFeel::drawComboBox (juce::Graphics& g, int width
         : (tabIndex <= 5 ? juce::Colour (0xffff5a4d)
         : (tabIndex == 6 ? juce::Colour (0xffb06cff) : skin (0xffbff7d0))));
 
-    // Cast-metal pink housing and lower shadow.
+    // Cast-metal housing and lower shadow.
     g.setColour (juce::Colours::black.withAlpha (0.34f));
     g.fillRoundedRectangle (3.0f, 4.0f, (float) width - 6.0f, (float) height - 5.0f, 5.0f);
-    juce::ColourGradient casing (skin (0xff7ee89a), 0.0f, 0.0f,
-                                  skin (0xff1c7a42), (float) width, (float) height, false);
-    casing.addColour (0.42, skin (0xff35b862));
+    juce::ColourGradient casing (skin (0xff62c980), 0.0f, 0.0f,
+                                  skin (0xff13502e), (float) width, (float) height, false);
+    casing.addColour (0.42, skin (0xff329057));
     g.setGradientFill (casing);
     g.fillRoundedRectangle (1.0f, 0.5f, (float) width - 4.0f, (float) height - 7.0f, 5.5f);
-    g.setColour (skin (0xffc3f7d3).withAlpha (0.82f));
+    g.setColour (skin (0xffc3f7d3).withAlpha (0.62f));
     g.drawRoundedRectangle (1.5f, 1.0f, (float) width - 5.0f, (float) height - 8.0f, 5.0f, 1.0f);
     g.setColour (skin (0xff0f4a28).withAlpha (0.85f));
     g.drawRoundedRectangle (4.0f, 3.5f, (float) width - 10.0f, (float) height - 13.0f, 3.0f, 1.0f);
@@ -344,29 +399,12 @@ void EndlessSmileInspiredLookAndFeel::drawButtonBackground (juce::Graphics& g, j
     juce::ignoreUnused (backgroundColour);
     if (button.getName() == "moon-settings")
     {
-        const auto b = button.getLocalBounds().toFloat();
-        const float side = juce::jmin (b.getWidth(), b.getHeight());
-        const float cx = b.getCentreX(), cy = b.getCentreY(), r = side * 0.17f;
-        const auto ink = juce::Colour (0xff27292d).withAlpha (down || button.getToggleState() ? 0.95f : 0.79f);
-        if (highlighted)
+        // Natural moon artwork lives in the cached background; no settings glyph.
+        if (highlighted || down)
         {
-            g.setColour (juce::Colours::white.withAlpha (0.16f));
-            g.fillEllipse (cx - side * 0.49f, cy - side * 0.49f, side * 0.98f, side * 0.98f);
+            g.setColour (juce::Colours::white.withAlpha (down ? 0.32f : 0.18f));
+            g.drawEllipse (button.getLocalBounds().toFloat().reduced (0.8f), 1.1f);
         }
-        juce::Path cog;
-        for (int i = 0; i < 32; ++i)
-        {
-            const float angle = (float) i * juce::MathConstants<float>::twoPi / 32.0f;
-            const float rr = r * ((i % 4 == 1 || i % 4 == 2) ? 1.48f : 1.06f);
-            const float gx = cx + std::sin (angle) * rr, gy = cy - std::cos (angle) * rr;
-            if (i == 0) cog.startNewSubPath (gx, gy); else cog.lineTo (gx, gy);
-        }
-        cog.closeSubPath();
-        g.setColour (juce::Colours::white.withAlpha (0.26f));
-        g.strokePath (cog, juce::PathStrokeType (2.5f));
-        g.setColour (ink);
-        g.strokePath (cog, juce::PathStrokeType (1.6f));
-        g.drawEllipse (cx - r * 0.45f, cy - r * 0.45f, r * 0.90f, r * 0.90f, 1.8f);
         return;
     }
     if (button.getName() == "pill")
@@ -415,9 +453,9 @@ void EndlessSmileInspiredLookAndFeel::drawButtonBackground (juce::Graphics& g, j
     g.setColour (juce::Colours::black.withAlpha (0.32f));
     g.fillPath (arrow, juce::AffineTransform::translation (1.0f, 2.0f));
     const juce::Colour arrowTop = down ? juce::Colour (0xffff9a3a)
-                                       : (highlighted ? juce::Colour (0xffffcb78) : juce::Colour (0xffffb04d));
+                                       : (highlighted ? juce::Colour (0xffffc87c) : juce::Colour (0xffe9a04d));
     const juce::Colour arrowBottom = down ? juce::Colour (0xffd9560a)
-                                          : (highlighted ? juce::Colour (0xffff9a2a) : juce::Colour (0xfff0780f));
+                                          : (highlighted ? juce::Colour (0xffff9a2a) : juce::Colour (0xffc56b1e));
     g.setGradientFill (juce::ColourGradient (arrowTop, 0.0f, b.getY(),
                                              arrowBottom, 0.0f, b.getBottom(), false));
     g.fillPath (arrow);
@@ -581,7 +619,7 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
         addAndMakeVisible (*pill);
     }
     moonButton.setName ("moon-settings");
-    moonButton.setTooltip ("Open settings: sync, lite, skin and corruption");
+    moonButton.setTooltip ("Click moon for settings");
     moonButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     moonButton.setClickingTogglesState (true);
     moonButton.onClick = [this] { setSettingsOpen (moonButton.getToggleState()); };
@@ -1176,7 +1214,8 @@ void EndlessSmileInspiredAudioProcessorEditor::resized()
     const int dialWidth = juce::jmin (280, juce::roundToInt ((float) bounds.getHeight() * 0.40f));
     // Reserve space for the label below the ring; the hover value sits above it.
     const int dialHeight = dialWidth + 42;
-    const int dialX = juce::roundToInt ((float) bounds.getWidth() * 0.39f) - dialWidth / 2;
+    const int dialX = juce::roundToInt ((float) bounds.getWidth() * 0.39f) - dialWidth / 2
+                    + (bounds.getWidth() < 680 ? 5 : 0);
     const int dialY = juce::roundToInt ((float) bounds.getHeight() * 0.055f);
     intensity.setBounds (dialX, dialY, dialWidth, dialHeight);
 
@@ -1480,12 +1519,7 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
             g.fillEllipse (pencilRandom.nextFloat() * w, pencilRandom.nextFloat() * h * 0.6f, 1.2f, 1.2f);
         }
         const float inkMoonX = w * 0.558f, inkMoonY = h * 0.17f, inkMoonR = h * 0.072f;
-        g.setColour (pencil.withAlpha (0.80f));
-        g.fillEllipse (inkMoonX - inkMoonR, inkMoonY - inkMoonR, inkMoonR * 2.0f, inkMoonR * 2.0f);
-        g.setColour (juce::Colour (0xff929087).withAlpha (0.6f));
-        g.fillEllipse (inkMoonX - inkMoonR * 0.58f, inkMoonY - inkMoonR * 0.3f, inkMoonR * 0.46f, inkMoonR * 0.46f);
-        g.setColour (pencil.withAlpha (0.55f));
-        g.drawEllipse (inkMoonX - inkMoonR, inkMoonY - inkMoonR, inkMoonR * 2.0f, inkMoonR * 2.0f, 1.2f);
+        drawLunarSurface (g, inkMoonX, inkMoonY, inkMoonR, scale, pencil, juce::Colour (0xff515251));
 
         const float inkGround = h * 0.91f;
         juce::Path groundLine;
@@ -1588,26 +1622,8 @@ void EndlessSmileInspiredAudioProcessorEditor::rebuildBackgroundCache (float sca
     g.setGradientFill (juce::ColourGradient (C (sc.moonHalo).withAlpha (0.26f), moonX, moonY,
                                              C (sc.moonHalo).withAlpha (0.0f), moonX + moonR * 4.4f, moonY, true));
     g.fillEllipse (moonX - moonR * 4.4f, moonY - moonR * 4.4f, moonR * 8.8f, moonR * 8.8f);
-    g.setGradientFill (juce::ColourGradient (C (sc.moonLight), moonX - moonR * 0.4f, moonY - moonR * 0.4f,
-                                             C (sc.moonDark), moonX + moonR, moonY + moonR, false));
-    g.fillEllipse (moonX - moonR, moonY - moonR, moonR * 2.0f, moonR * 2.0f);
-    g.setColour (C (sc.moonDark).withAlpha (0.45f));
-    g.fillEllipse (moonX - moonR * 0.55f, moonY - moonR * 0.25f, moonR * 0.45f, moonR * 0.45f);
-    g.fillEllipse (moonX + moonR * 0.15f, moonY + moonR * 0.30f, moonR * 0.32f, moonR * 0.32f);
-    g.fillEllipse (moonX + moonR * 0.20f, moonY - moonR * 0.58f, moonR * 0.24f, moonR * 0.24f);
-    juce::Random moonGrain (213);
-    for (int i = 0; i < 65; ++i)
-    {
-        const float dx = 2.0f * moonGrain.nextFloat() - 1.0f;
-        const float dy = 2.0f * moonGrain.nextFloat() - 1.0f;
-        if (dx * dx + dy * dy < 0.84f)
-        {
-            g.setColour (C (sc.moonDark).withAlpha (0.08f + 0.15f * moonGrain.nextFloat()));
-            const float r = moonR * (0.025f + 0.05f * moonGrain.nextFloat());
-            g.fillEllipse (moonX + dx * moonR - r, moonY + dy * moonR - r, r * 2.0f, r * 2.0f);
-        }
-    }
-
+    drawLunarSurface (g, moonX, moonY, moonR, scale, C (sc.moonLight).brighter (0.14f),
+                      C (sc.moonDark).darker (0.48f));
 
     const float baseGround = h * 0.91f;
 
