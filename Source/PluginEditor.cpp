@@ -142,46 +142,50 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
             const float dy = radius * (float) line / (float) (lines + 1);
             const float dx = std::sqrt (juce::jmax (0.0f, radius * radius - dy * dy)) * 0.98f;
             gg.setColour ((line % 3 == 0 ? juce::Colours::white : juce::Colours::black)
-                              .withAlpha (0.014f + 0.078f * grain.nextFloat()));
+                              .withAlpha (0.012f + 0.046f * grain.nextFloat()));
             const float from = cx - dx + grain.nextFloat() * dx * 0.20f;
             const float to = cx + dx - grain.nextFloat() * dx * 0.20f;
             gg.drawLine (from, cy + dy, to, cy + dy, 0.48f / scale);
         }
         // Random length machining scratches, cached at the physical resolution.
-        for (int i = 0; i < 2400; ++i)
+        for (int i = 0; i < 1300; ++i)
         {
             const float dy = (grain.nextFloat() * 2.0f - 1.0f) * radius;
             const float dx = std::sqrt (juce::jmax (0.0f, radius * radius - dy * dy)) * 0.98f;
             const float sx = cx + (grain.nextFloat() * 2.0f - 1.0f) * dx;
             const float ex = juce::jmin (cx + dx, sx + radius * (0.015f + 0.19f * grain.nextFloat()));
             gg.setColour ((i % 3 == 0 ? juce::Colours::white : juce::Colours::black)
-                              .withAlpha (0.018f + 0.060f * grain.nextFloat()));
+                              .withAlpha (0.013f + 0.035f * grain.nextFloat()));
             gg.drawLine (sx, cy + dy, ex, cy + dy, 0.50f / scale);
         }
         gg.setColour (juce::Colour (0xffd1d3cf).withAlpha (0.42f));
         gg.drawEllipse (cx - radius, cy - radius, 2.0f * radius, 2.0f * radius, 1.0f);
         gg.setColour (juce::Colour (0xff202221));
-        disc (radius * 0.764f);
+        disc (radius * 0.785f);
         juce::ColourGradient hub (juce::Colour (0xff171918), cx - radius * 0.55f, cy - radius * 0.55f,
                                   juce::Colour (0xff070809), cx + radius * 0.60f, cy + radius * 0.60f, true);
         hub.addColour (0.54, juce::Colour (0xff101212));
         gg.setGradientFill (hub);
-        disc (radius * 0.752f);
+        disc (radius * 0.775f);
         juce::Path hubShine;
-        hubShine.addCentredArc (cx, cy, radius * 0.745f, radius * 0.745f, 0.0f, -0.94f, -0.37f, true);
+        hubShine.addCentredArc (cx, cy, radius * 0.768f, radius * 0.768f, 0.0f, -0.94f, -0.37f, true);
         strokeRoundedPath (gg, hubShine, juce::Colours::white.withAlpha (0.34f), radius * 0.012f);
         gg.setColour (juce::Colours::white.withAlpha (0.10f));
-        gg.drawEllipse (cx - radius * 0.752f, cy - radius * 0.752f, radius * 1.504f, radius * 1.504f, 0.9f);
+        gg.drawEllipse (cx - radius * 0.775f, cy - radius * 0.775f, radius * 1.550f, radius * 1.550f, 0.9f);
         juce::Path track;
-        const float arcR = radius * 1.19f;
+        const float arcR = radius * 1.145f;
         track.addCentredArc (cx, cy, arcR, arcR, 0.0f, start, end, true);
-        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.085f);
+        strokeRoundedPath (gg, track, juce::Colour (0xffa3a5a4), radius * 0.093f);
+        // Mold the stop into the track rather than leaving an isolated dot.
         for (const auto angle : { start, end })
         {
-            const float ex = cx + std::sin (angle) * arcR, ey = cy - std::cos (angle) * arcR;
-            const float mark = radius * 0.148f;
+            const float sx = std::sin (angle), sy = -std::cos (angle);
+            const float ex = cx + sx * arcR, ey = cy + sy * arcR;
+            const float mark = radius * 0.133f;
+            const float mx = ex - sx * radius * 0.044f;
+            const float my = ey - sy * radius * 0.044f;
             gg.setColour (juce::Colour (0xffa3a5a4));
-            gg.fillEllipse (ex - mark, ey - mark, mark * 2.0f, mark * 2.0f);
+            gg.fillEllipse (mx - mark, my - mark, mark * 2.0f, mark * 2.0f);
         }
         gg.setColour (juce::Colour (0xffe9e2cf));
         gg.setFont (juce::Font (juce::FontOptions (juce::jlimit (11.0f, 19.0f, side * 0.098f), juce::Font::bold)));
@@ -204,57 +208,69 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         juce::Graphics kg (knobCapImage);
         const float q = (float) capPx / 2.78f;
         kg.addTransform (juce::AffineTransform::scale (q).translated ((float) capPx*.5f,(float) capPx*.5f));
+        // A single molded Bakelite body: continuous convex shoulders and a
+        // broad squared heel, with a small inset ivory index at the nose.
         juce::Path lever;
-        // Reference-traced silhouette in units of the silver disc radius.
-        lever.startNewSubPath (0.0f, -1.277f);
-        lever.cubicTo (0.116f, -1.111f, 0.242f, -0.782f, 0.308f, -0.394f);
-        lever.cubicTo (0.373f, -0.03f, 0.350f, 0.46f, 0.338f, 0.656f);
-        lever.cubicTo (0.328f, 0.88f, 0.295f, 1.15f, 0.288f, 1.261f);
-        lever.quadraticTo (0.286f, 1.277f, 0.268f, 1.277f);
-        lever.lineTo (-0.225f, 1.280f);
-        lever.quadraticTo (-0.244f, 1.280f, -0.248f, 1.260f);
-        lever.cubicTo (-0.316f, 0.98f, -0.354f, 0.67f, -0.385f, 0.224f);
-        lever.cubicTo (-0.419f, -0.08f, -0.386f, -0.49f, -0.312f, -0.731f);
-        lever.cubicTo (-0.255f, -0.94f, -0.132f, -1.215f, -0.079f, -1.240f);
-        lever.quadraticTo (-0.030f, -1.290f, 0.0f, -1.277f);
+        lever.startNewSubPath (0.025f, -1.285f);
+        lever.cubicTo (0.115f, -1.28f, 0.259f, -0.98f, 0.355f, -0.62f);
+        lever.cubicTo (0.448f, -0.26f, 0.465f, 0.14f, 0.439f, 0.55f);
+        lever.cubicTo (0.425f, 0.84f, 0.365f, 1.12f, 0.325f, 1.255f);
+        lever.quadraticTo (0.319f, 1.281f, 0.297f, 1.281f);
+        lever.lineTo (-0.272f, 1.281f);
+        lever.quadraticTo (-0.294f, 1.281f, -0.299f, 1.255f);
+        lever.cubicTo (-0.348f, 1.03f, -0.397f, 0.71f, -0.419f, 0.34f);
+        lever.cubicTo (-0.441f, -0.06f, -0.391f, -0.46f, -0.298f, -0.79f);
+        lever.cubicTo (-0.218f, -1.06f, -0.095f, -1.266f, -0.025f, -1.285f);
+        lever.quadraticTo (0.0f, -1.296f, 0.025f, -1.285f);
         lever.closeSubPath();
-        kg.setColour (juce::Colours::black.withAlpha (0.38f));
-        kg.fillPath (lever, juce::AffineTransform::translation (0.018f, 0.035f));
-        juce::ColourGradient finish (juce::Colour (0xff030404), -0.35f, 0.0f,
-                                     juce::Colour (0xff060707), 0.40f, 0.0f, false);
-        finish.addColour (0.16, juce::Colour (0xff080909));
-        finish.addColour (0.48, juce::Colour (0xff141616));
-        finish.addColour (0.76, juce::Colour (0xff090a0a));
-        kg.setGradientFill (finish); kg.fillPath (lever);
-        kg.saveState(); kg.reduceClipRegion (lever, juce::AffineTransform());
-        // A single bright reflection with a soft shoulder across the molded grip.
-        juce::Path highlight;
-        highlight.startNewSubPath (-0.405f, -0.035f);
-        highlight.cubicTo (-0.17f, -0.052f, 0.15f, -0.035f, 0.36f, 0.013f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.075f), 0.26f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.10f), 0.145f);
-        strokeRoundedPath (kg, highlight, juce::Colours::white.withAlpha (0.20f), 0.080f);
-        juce::ColourGradient specular (juce::Colours::white.withAlpha (0.48f), -0.405f, -0.035f,
-                                       juce::Colours::white.withAlpha (0.65f), 0.36f, 0.013f, false);
-        specular.addColour (0.24, juce::Colours::white.withAlpha (0.93f));
-        specular.addColour (0.57, juce::Colours::white);
-        specular.addColour (0.83, juce::Colours::white.withAlpha (0.96f));
-        kg.setGradientFill (specular);
-        kg.strokePath (highlight, juce::PathStrokeType (0.038f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        juce::Random speckles(723);
-        for(int i=0;i<1000;++i)
+        kg.setColour (juce::Colours::black.withAlpha (0.44f));
+        kg.fillPath (lever, juce::AffineTransform::translation (0.016f, 0.032f));
+
+        // Shade the entire molded surface at once. A continuous curved
+        // reflectance field replaces the old stacked, metallic-looking strokes.
+        juce::Image mask (juce::Image::ARGB, capPx, capPx, true);
         {
-            const float xg=speckles.nextFloat()-.5f,yg=speckles.nextFloat()*2.6f-1.3f;
-            kg.setColour(juce::Colours::white.withAlpha(.012f+.022f*speckles.nextFloat()));
-            kg.fillEllipse(xg,yg,.008f,.006f);
+            juce::Graphics mg (mask);
+            mg.addTransform (juce::AffineTransform::scale (q).translated ((float) capPx * 0.5f, (float) capPx * 0.5f));
+            mg.setColour (juce::Colours::white);
+            mg.fillPath (lever);
         }
-        kg.restoreState();
-        kg.setColour(juce::Colour(0xffb4b8b4).withAlpha(.15f));
-        kg.strokePath(lever,juce::PathStrokeType(.007f));
+        juce::Image surface (juce::Image::ARGB, capPx, capPx, true);
+        {
+            juce::Image::BitmapData coverage (mask, juce::Image::BitmapData::readOnly);
+            juce::Image::BitmapData pixels (surface, juce::Image::BitmapData::writeOnly);
+            juce::Random texture (723);
+            for (int py = 0; py < capPx; ++py)
+                for (int px = 0; px < capPx; ++px)
+                {
+                    const float alpha = coverage.getPixelColour (px, py).getFloatAlpha();
+                    if (alpha <= 0.0f)
+                        continue;
+                    const float u = ((float) px + 0.5f - (float) capPx * 0.5f) / q;
+                    const float v = ((float) py + 0.5f - (float) capPx * 0.5f) / q;
+                    const float transverse = u / 0.46f;
+                    const float dome = std::sqrt (juce::jmax (0.0f, 1.0f - transverse * transverse));
+                    const float reflectionCentre = -0.025f + 0.074f * u + 0.11f * u * u;
+                    const float distance = (v - reflectionCentre);
+                    const float falloff = std::exp (-2.9f * transverse * transverse);
+                    const float spec = std::exp (-0.5f * (distance / 0.019f) * (distance / 0.019f));
+                    const float shoulder = std::exp (-0.5f * (distance / 0.083f) * (distance / 0.083f));
+                    const float grainValue = (texture.nextFloat() - 0.5f) * 0.012f;
+                    const float diffuse = 0.013f + 0.028f * dome + 0.014f * juce::jlimit (0.0f, 1.0f, -v);
+                    const float value = juce::jlimit (0.0f, 1.0f, diffuse + falloff * (0.89f * spec + 0.14f * shoulder) + grainValue);
+                    pixels.setPixelColour (px, py, juce::Colour::fromFloatRGBA (value, value, value * 0.99f, alpha));
+                }
+        }
+        kg.drawImage (surface, juce::Rectangle<float> (-1.39f, -1.39f, 2.78f, 2.78f));
+        kg.setColour (juce::Colours::white.withAlpha (0.095f));
+        kg.strokePath (lever, juce::PathStrokeType (0.006f));
         juce::Path tip;
-        tip.startNewSubPath (0.0f, -1.274f); tip.quadraticTo (-0.052f, -1.276f, -0.087f, -1.205f);
-        tip.quadraticTo (-0.01f, -1.159f, 0.078f, -1.186f); tip.closeSubPath();
-        kg.setColour(juce::Colour(0xffe7e8e3)); kg.fillPath(tip);
+        tip.startNewSubPath (0.013f, -1.282f);
+        tip.lineTo (-0.083f, -1.19f);
+        tip.lineTo (0.087f, -1.198f);
+        tip.closeSubPath();
+        kg.setColour (juce::Colour (0xffe7e8e3));
+        kg.fillPath (tip);
     }
     const float t = juce::jlimit (0.0f, 1.0f, sliderPosProportional);
     const float current = start + (end - start) * t;
