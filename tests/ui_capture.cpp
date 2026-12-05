@@ -164,6 +164,14 @@ int main (int argc, char** argv)
         // Exercise the same callback as a click; actual pointer delivery is tested separately.
         moon->setToggleState (true, juce::dontSendNotification); moon->onClick();
         if (! sync->isVisible() || ! lite->isVisible() || ! skin->isVisible() || ! corruption->isVisible()) return 12;
+        auto* panel = editor->findChildWithID ("settings-panel");
+        if (! panel || panel->getWidth() > 160 || panel->getHeight() > 126) return 18;
+        if (scene.width == 612 && (panel->getWidth() > 125 || panel->getHeight() > 102)) return 19;
+        for (auto* control : { static_cast<juce::Component*> (sync), static_cast<juce::Component*> (lite),
+                               static_cast<juce::Component*> (skin), static_cast<juce::Component*> (corruption) })
+            if (! panel->getBounds().contains (control->getBounds())) return 20;
+        if (sync->getBounds().intersects (lite->getBounds()) || sync->getBounds().intersects (skin->getBounds())
+            || lite->getBounds().intersects (skin->getBounds()) || skin->getBounds().intersects (corruption->getBounds())) return 21;
         const bool syncBefore = sync->getToggleState();
         sync->setToggleState (! syncBefore, juce::sendNotificationSync);
         if ((processor.state.getRawParameterValue ("sync")->load() > 0.5f) == syncBefore) return 13;
