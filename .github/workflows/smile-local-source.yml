@@ -1,0 +1,32 @@
+name: Export exact Skell Smile source for local QA
+on:
+  push:
+    branches: ['cache/juce-8.0.4-20261205']
+    paths: ['.github/workflows/smile-local-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 448e4315b5a8a93b5938bea2d63bd7a036cf1e28
+      - name: Archive exact source without binaries or cached dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=448e4315b5a8a93b5938bea2d63bd7a036cf1e28
+          test "$(git rev-parse HEAD)" = "$expected"
+          mkdir -p out
+          git archive --format=zip --prefix=SkellSmile/ -o out/SkellSmile-source.zip HEAD
+          printf '%s\n' "$expected" > out/SOURCE_COMMIT
+          (cd out && sha256sum SkellSmile-source.zip SOURCE_COMMIT > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: SkellSmile-448e431-local-source
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
