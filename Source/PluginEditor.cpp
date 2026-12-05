@@ -70,76 +70,56 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
     float rotaryStartAngle, float rotaryEndAngle, juce::Slider& slider)
 {
     const float side = (float) juce::jmin (width, height);
+    if (side <= 0.0f)
+        return;
     const float cx = (float) x + (float) width * 0.5f;
-    // Keep the dial centre tied to its width so added readout space below
-    // the knob does not push the visual dial down as the editor is resized.
-    const float cy = (float) y + (float) width * 0.60f;
-    const float radius = side * 0.455f;
-    // JUCE angles run clockwise from 12 o'clock, which is what Path::addCentredArc
-    // expects. Direct cos/sin placement needs the quarter-turn offset below.
-    const float start = rotaryStartAngle;
-    const float end = rotaryEndAngle;
-    const float quarterTurn = juce::MathConstants<float>::halfPi;
-    const float t = juce::jlimit (0.0f, 1.0f, dialDisplayPosition >= 0.0f ? dialDisplayPosition
-                                                                          : sliderPosProportional);
-    const float current = start + (end - start) * t;
-    const float readoutY = cy + radius + 8.0f;
-
-    // ---- Static layer: identical for every slider value ---------------------
-    const auto drawStaticLayer = [&] (juce::Graphics& gg)
-    {
-        // The dark dial well, scaled so its rim sits on the dial radius.
-        const auto well = juce::ImageCache::getFromMemory (BinaryData::dial_well_png, BinaryData::dial_well_pngSize);
-        if (well.isValid())
-        {
-            gg.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            gg.drawImage (well, juce::Rectangle<float> (cx - radius, cy - radius, radius * 2.0f, radius * 2.0f));
-        }
-
-        // End-of-travel labels.
-        gg.setColour (juce::Colour (0xffc2c3c3).withAlpha (0.72f));
-        gg.setFont (juce::Font (juce::FontOptions (9.0f, juce::Font::bold)));
-        for (int endIndex = 0; endIndex < 2; ++endIndex)
-        {
-            const float a = endIndex == 0 ? start : end;
-            const float lx = cx + std::cos (a - quarterTurn) * radius;
-            const float ly = cy + std::sin (a - quarterTurn) * radius;
-            gg.drawText (endIndex == 0 ? "MIN" : "MAX",
-                         juce::Rectangle<int> (juce::roundToInt (lx) - 20, juce::roundToInt (ly) + 11, 40, 11),
-                         juce::Justification::centred);
-        }
-
-        // Readout frame and the INTENSITY label (the number itself is live).
-        gg.setColour (juce::Colour (0xff282629).withAlpha (0.16f));
-        gg.fillRoundedRectangle (cx - 46.0f, readoutY + 1.0f, 92.0f, 24.0f, 1.5f);
-        gg.setColour (juce::Colour (0xffd4d0d0).withAlpha (0.82f));
-        gg.drawRoundedRectangle (cx - 45.0f, readoutY, 90.0f, 24.0f, 1.0f, 0.9f);
-
-        gg.setColour (juce::Colour (0xffe9e2cf).withAlpha (0.94f));
-        gg.setFont (juce::Font (juce::FontOptions (14.5f, juce::Font::bold)));
-        gg.drawText ("INTENSITY",
-                     juce::Rectangle<int> (juce::roundToInt (cx - 72.0f),
-                                           juce::roundToInt (readoutY + 25.0f), 144, 20),
-                     juce::Justification::centred);
-    };
-
+    const float cy = (float) y + side * 0.57f;
+    const float radius = side * 0.405f;
+    const float start = rotaryStartAngle, end = rotaryEndAngle;
     const float scale = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
     const juce::Rectangle<int> area (x, y, width, height);
-    const int cacheW = juce::jmax (1, slider.getWidth());
-    const int cacheH = juce::jmax (1, slider.getHeight());
-    const bool cacheStale = ! dialCache.isValid()
-                         || dialCacheArea != area
-                         || dialCacheWidth != cacheW || dialCacheHeight != cacheH
-                         || dialCacheScale != scale
-                         || dialCacheStart != start || dialCacheEnd != end;
-    if (cacheStale)
+    const int cacheW = juce::jmax (1, slider.getWidth()), cacheH = juce::jmax (1, slider.getHeight());
+    if (! dialCache.isValid() || dialCacheArea != area || dialCacheWidth != cacheW
+        || dialCacheHeight != cacheH || dialCacheScale != scale
+        || dialCacheStart != start || dialCacheEnd != end)
     {
-        dialCache = juce::Image (juce::Image::ARGB,
-                                 juce::roundToInt ((float) cacheW * scale) + 1,
+        dialCache = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) cacheW * scale) + 1,
                                  juce::roundToInt ((float) cacheH * scale) + 1, true);
-        juce::Graphics cacheGraphics (dialCache);
-        cacheGraphics.addTransform (juce::AffineTransform::scale (scale));
-        drawStaticLayer (cacheGraphics);
+        juce::Graphics gg (dialCache);
+        gg.addTransform (juce::AffineTransform::scale (scale));
+        const auto disc = [&] (float r) { gg.fillEllipse (cx - r, cy - r, 2.0f * r, 2.0f * r); };
+        gg.setColour (juce::Colour (0xff090a0b));
+        gg.fillEllipse (cx - radius - 2.0f, cy - radius + 3.0f, radius * 2.0f + 4.0f, radius * 2.0f + 4.0f);
+        // Neutral, satin metal hardware; all machining and shadows are cached.
+        juce::ColourGradient metal (juce::Colour (0xffe5e5e2), cx, cy - radius,
+                                    juce::Colour (0xff25282b), cx, cy + radius, false);
+        metal.addColour (0.36, juce::Colour (0xffa7abae));
+        metal.addColour (0.68, juce::Colour (0xff66696b));
+        gg.setGradientFill (metal);
+        disc (radius);
+        juce::Random grain (428);
+        for (int line = -72; line <= 72; ++line)
+        {
+            const float dy = radius * (float) line / 73.0f;
+            const float dx = std::sqrt (juce::jmax (0.0f, radius * radius - dy * dy)) * 0.98f;
+            gg.setColour ((line % 3 == 0 ? juce::Colours::white : juce::Colours::black)
+                              .withAlpha (0.025f + 0.07f * grain.nextFloat()));
+            gg.drawLine (cx - dx, cy + dy, cx + dx, cy + dy, 0.6f);
+        }
+        gg.setColour (juce::Colour (0xffe1e1dc).withAlpha (0.65f));
+        gg.drawEllipse (cx - radius, cy - radius, 2.0f * radius, 2.0f * radius, 1.0f);
+        gg.setGradientFill (juce::ColourGradient (juce::Colour (0xff101112), cx, cy - radius,
+                                                juce::Colour (0xff353638), cx, cy + radius, false));
+        disc (radius * 0.68f);
+        juce::Path track;
+        const float arcR = radius * 1.13f;
+        track.addCentredArc (cx, cy, arcR, arcR, 0.0f, start, end, true);
+        strokeRoundedPath (gg, track, juce::Colour (0xff777a7b), radius * 0.065f);
+        gg.setColour (juce::Colour (0xffe9e2cf));
+        gg.setFont (juce::Font (juce::FontOptions (14.0f, juce::Font::bold)));
+        gg.drawText ("INTENSITY", juce::roundToInt (cx - side * 0.5f),
+                     juce::roundToInt (cy + radius * 1.17f + 6.0f),
+                     juce::roundToInt (side), 20, juce::Justification::centred);
         dialCacheArea = area;
         dialCacheWidth = cacheW;
         dialCacheHeight = cacheH;
@@ -148,116 +128,74 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
         dialCacheEnd = end;
     }
 
-    // The knob cap is rescaled once to physical pixels; while dragging it is only rotated.
-    const float capR = radius * 104.0f / 219.0f;
-    const int capPx = juce::roundToInt (capR * 2.0f * scale);
-    if (capPx > 0 && (! knobCapImage.isValid() || knobCapImage.getWidth() != capPx))
+    // One cached, asymmetric black lever, indexed at its pointed end.
+    const int capPx = juce::jmax (2, juce::roundToInt (radius * 2.0f * scale));
+    if (! knobCapImage.isValid() || knobCapImage.getWidth() != capPx)
     {
-        const auto source = juce::ImageCache::getFromMemory (BinaryData::knob_cap_big_png,
-                                                             BinaryData::knob_cap_big_pngSize);
-        if (source.isValid())
-            knobCapImage = source.rescaled (capPx, capPx, juce::Graphics::highResamplingQuality);
+        knobCapImage = juce::Image (juce::Image::ARGB, capPx, capPx, true);
+        juce::Graphics kg (knobCapImage);
+        const float q = (float) capPx * 0.5f;
+        kg.addTransform (juce::AffineTransform::scale (q).translated (q, q));
+        juce::Path lever;
+        lever.startNewSubPath (0.0f, -0.98f);
+        lever.cubicTo (-0.26f, -0.78f, -0.38f, -0.31f, -0.32f, 0.63f);
+        lever.quadraticTo (-0.31f, 0.80f, -0.22f, 0.84f);
+        lever.lineTo (0.22f, 0.84f);
+        lever.quadraticTo (0.31f, 0.80f, 0.32f, 0.63f);
+        lever.cubicTo (0.38f, -0.31f, 0.26f, -0.78f, 0.0f, -0.98f);
+        lever.closeSubPath();
+        kg.setColour (juce::Colours::black.withAlpha (0.65f));
+        kg.fillPath (lever, juce::AffineTransform::translation (0.035f, 0.045f));
+        juce::ColourGradient finish (juce::Colour (0xff111214), -0.34f, 0.0f,
+                                     juce::Colour (0xff08090a), 0.34f, 0.0f, false);
+        finish.addColour (0.40, juce::Colour (0xff292b2d));
+        finish.addColour (0.53, juce::Colour (0xff56595c));
+        finish.addColour (0.61, juce::Colour (0xff17191a));
+        kg.setGradientFill (finish);
+        kg.fillPath (lever);
+        kg.setColour (juce::Colour (0xff707477).withAlpha (0.65f));
+        kg.strokePath (lever, juce::PathStrokeType (0.012f));
+        juce::Path tip;
+        tip.startNewSubPath (0.0f, -0.98f);
+        tip.lineTo (-0.085f, -0.86f);
+        tip.lineTo (0.085f, -0.86f);
+        tip.closeSubPath();
+        kg.setColour (juce::Colour (0xffe1e2dd));
+        kg.fillPath (tip);
     }
+    const float t = juce::jlimit (0.0f, 1.0f, sliderPosProportional);
+    const float current = start + (end - start) * t;
     g.drawImageTransformed (dialCache, juce::AffineTransform::scale (1.0f / scale));
-
-    // ---- Dynamic layer: ticks, value arc, knob cap, pointer and the live number --------
-    // Everything below is laid out in the well image's 440 px design units and scaled by u.
-    const float u = radius / 219.0f;
-    const auto polar = [&] (float angle, float r) -> juce::Point<float>
-    {
-        return { cx + std::cos (angle - quarterTurn) * r * u, cy + std::sin (angle - quarterTurn) * r * u };
-    };
-
-    // Power-up: the dial is dormant at zero and burns full neon at maximum (skipped in LITE mode).
-    const float power = liteMode ? 0.0f : std::pow (t, 0.85f);
-    const juce::Colour glow = skin (0xff39ff3a);
-    if (power > 0.002f)
-    {
-        juce::ColourGradient halo (glow.withAlpha (0.42f * power), cx, cy,
-                                   glow.withAlpha (0.0f), cx + radius, cy, true);
-        halo.addColour (0.60, glow.withAlpha (0.14f * power));
-        g.setGradientFill (halo);
-        g.fillEllipse (cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
-    }
-
-    const juce::Colour litTick = juce::Colour (0xffe8e6da).interpolatedWith (glow, 0.55f * power);
-    for (int tick = 0; tick <= 90; ++tick)
-    {
-        const float a = start + (end - start) * (float) tick / 90.0f;
-        const bool major = tick % 10 == 0;
-        const auto from = polar (a, 139.0f);
-        const auto to = polar (a, major ? 148.0f : 144.0f);
-        g.setColour ((float) tick < t * 90.0f ? litTick.withAlpha (0.87f)
-                                               : juce::Colour (0xff687176).withAlpha (0.32f));
-        g.drawLine (from.x, from.y, to.x, to.y, major ? 1.2f : 0.7f);
-    }
-
     if (t > 0.0001f)
     {
-        juce::Path active;
-        active.addCentredArc (cx, cy, 133.0f * u, 133.0f * u, 0.0f, start, current, true);
-        juce::ColourGradient arcGradient (skin (0xff9b5cff), cx - 124.0f * u, cy + 118.0f * u,
-                                          skin (0xff3affd9), cx + 135.0f * u, cy - 105.0f * u, false);
-        arcGradient.addColour (0.57, skin (0xff39ff3a));
-        if (power > 0.002f)
-            for (const float spread : { 17.0f, 10.0f })   // two soft bands under the crisp arc
-            {
-                auto soft = arcGradient;
-                soft.multiplyOpacity ((spread > 12.0f ? 0.18f : 0.32f) * power);
-                g.setGradientFill (soft);
-                g.strokePath (active, juce::PathStrokeType (spread * u, juce::PathStrokeType::curved,
-                                                            juce::PathStrokeType::rounded));
-            }
-        g.setGradientFill (arcGradient);
-        g.strokePath (active, juce::PathStrokeType (5.0f * u, juce::PathStrokeType::curved,
-                                                    juce::PathStrokeType::rounded));
+        juce::Path arc;
+        arc.addCentredArc (cx, cy, radius * 1.13f, radius * 1.13f, 0.0f, start, current, true);
+        strokeRoundedPath (g, arc, juce::Colour (0xffe1e2dd), radius * 0.065f);
     }
+    const float halfPx = (float) knobCapImage.getWidth() * 0.5f;
+    g.drawImageTransformed (knobCapImage, juce::AffineTransform::translation (-halfPx, -halfPx)
+                            .rotated (current).scaled (1.0f / scale).translated (cx, cy));
 
-    // Brushed-metal knob cap: it turns with the value.
-    if (knobCapImage.isValid())
+    if (slider.isMouseOver (true) || slider.isMouseButtonDown())
     {
-        const float halfPx = (float) knobCapImage.getWidth() * 0.5f;
-        g.drawImageTransformed (knobCapImage,
-                                juce::AffineTransform::translation (-halfPx, -halfPx)
-                                    .rotated (current)
-                                    .scaled (1.0f / scale)
-                                    .translated (cx, cy));
+        const int bubbleY = juce::roundToInt ((float) y + 2.0f);
+        const int bubbleX = juce::roundToInt (cx - 52.0f);
+        g.setColour (juce::Colour (0xff111214));
+        g.fillRoundedRectangle ((float) bubbleX, (float) bubbleY, 104.0f, 21.0f, 4.0f);
+        g.setColour (juce::Colour (0xffa5a7a8));
+        g.drawRoundedRectangle ((float) bubbleX, (float) bubbleY, 104.0f, 21.0f, 4.0f, 0.8f);
+        g.setColour (juce::Colour (0xfff4f2eb));
+        g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+        g.drawText (juce::String ("INTENSITY  ") + juce::String (slider.getValue(), 1) + "%",
+                    bubbleX, bubbleY, 104, 21, juce::Justification::centred);
     }
-
-    // The cap is dimmed while the dial is dormant and gets a neon rim as it powers up.
-    g.setColour (juce::Colour (0xff05070a).withAlpha (0.42f * (1.0f - (liteMode ? 1.0f : power))));
-    g.fillEllipse (cx - capR, cy - capR, capR * 2.0f, capR * 2.0f);
-    if (power > 0.002f)
-    {
-        g.setColour (glow.withAlpha (0.60f * power));
-        g.drawEllipse (cx - capR, cy - capR, capR * 2.0f, capR * 2.0f, 2.0f * u);
-    }
-
-    // Bone pointer between the cap and the arc.
-    const auto pointerFrom = polar (current, 109.0f);
-    const auto pointerTo = polar (current, 127.0f);
-    if (power > 0.002f)
-    {
-        g.setGradientFill (juce::ColourGradient (glow.withAlpha (0.55f * power), pointerTo.x, pointerTo.y,
-                                                 glow.withAlpha (0.0f), pointerTo.x + 16.0f * u, pointerTo.y, true));
-        g.fillEllipse (pointerTo.x - 16.0f * u, pointerTo.y - 16.0f * u, 32.0f * u, 32.0f * u);
-    }
-    g.setColour (juce::Colour (0xffe8e6da));
-    g.drawLine (pointerFrom.x, pointerFrom.y, pointerTo.x, pointerTo.y, 5.0f * u);
-
-    g.setColour (juce::Colour (0xfffbfafa));
-    g.setFont (juce::Font (juce::FontOptions (13.5f)));
-    g.drawText (juce::String (slider.getValue(), 2),
-                juce::Rectangle<int> (juce::roundToInt (cx - 43.0f),
-                                      juce::roundToInt (readoutY), 86, 24),
-                juce::Justification::centred);
 }
 
 void EndlessSmileInspiredLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
     float sliderPos, float minSliderPos, float maxSliderPos, const juce::Slider::SliderStyle style,
     juce::Slider& slider)
 {
-    juce::ignoreUnused (minSliderPos, maxSliderPos, style, slider);
+    juce::ignoreUnused (minSliderPos, maxSliderPos, style);
     const float cy = (float) y + (float) height * 0.5f;
     const float left = (float) x + 7.0f;
     const float right = (float) x + (float) width - 7.0f;
@@ -271,7 +209,7 @@ void EndlessSmileInspiredLookAndFeel::drawLinearSlider (juce::Graphics& g, int x
 
     // The infection spreading along the track.
     const float fillTo = juce::jlimit (left, right, sliderPos);
-    if (fillTo > left + 1.0f)
+    if (fillTo > left + 1.5f)
     {
         g.setGradientFill (juce::ColourGradient (skin (0xff1c7a42), left, cy, accent, fillTo, cy, false));
         g.fillRoundedRectangle (left + 1.5f, cy - 3.0f, fillTo - left - 1.5f, 6.0f, 3.0f);
@@ -286,6 +224,15 @@ void EndlessSmileInspiredLookAndFeel::drawLinearSlider (juce::Graphics& g, int x
     g.fillEllipse (fillTo - 3.8f, cy - 2.8f, 3.2f, 3.8f);
     g.fillEllipse (fillTo + 0.6f, cy - 2.8f, 3.2f, 3.8f);
     g.fillRect (fillTo - 0.6f, cy + 1.8f, 1.2f, 2.2f);
+    if (slider.isMouseOver (true) || slider.isMouseButtonDown())
+    {
+        const int tx = juce::roundToInt (fillTo < (left + right) * 0.5f ? right - 62.0f : left);
+        g.setColour (juce::Colour (0xff111214));
+        g.fillRoundedRectangle ((float) tx, cy - 10.0f, 62.0f, 20.0f, 3.0f);
+        g.setColour (juce::Colour (0xfff4f2eb));
+        g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+        g.drawText (juce::String (slider.getValue() * 100.0, 1) + "%", tx, juce::roundToInt (cy - 10.0f), 62, 20, juce::Justification::centred);
+    }
 }
 
 void EndlessSmileInspiredLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height,
@@ -570,7 +517,7 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     };
     addAndMakeVisible (nextPresetButton);
 
-    intensity.setTooltip ("Turn it slowly. The dead dislike sudden things.");
+    intensity.setTooltip (""); // The immediate in-control value replaces the delayed story tooltip.
     previousPresetButton.setTooltip ("Turn the page back.");
     nextPresetButton.setTooltip ("Turn the page.");
 
@@ -578,7 +525,7 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     corruption.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     corruption.setRange (0.0, 1.0, 0.001);
     corruption.setDoubleClickReturnValue (true, 0.0);
-    corruption.setTooltip ("Let it in. It spreads.");
+    corruption.setTooltip (""); // Immediate value readout; no competing delayed popup.
     corruption.onValueChange = [this] { characterDirty = true; };
     addAndMakeVisible (corruption);
 
@@ -631,8 +578,6 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     applySkin();
     tabSlide = (float) (juce::jmax (1, preset.getSelectedId()) - 1) / (float) (numPresets - 1);
     lookAndFeel.setCassetteTabPosition (tabSlide);
-    knobDisplay = (float) intensity.valueToProportionOfLength (intensity.getValue());
-    lookAndFeel.setDialDisplayPosition (knobDisplay);
     buildFogTexture();
 
     // The mascot follows the knob instantly: no easing, repaint right away.
@@ -642,11 +587,12 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
         // mouse-move event could mean well over 100 big repaints a second while dragging.
         characterDirty = true;
     };
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 EndlessSmileInspiredAudioProcessorEditor::~EndlessSmileInspiredAudioProcessorEditor()
 {
+    stopTimer();
     setLookAndFeel (nullptr);
 }
 
@@ -669,10 +615,12 @@ void EndlessSmileInspiredAudioProcessorEditor::paint (juce::Graphics& g)
         rebuildBackgroundCache (pixelScale);
         skipCostSample = true;
     }
-    ensureFogImages();
+    if (! liteMode)
+        ensureFogImages();
     if (backgroundCache.isValid())
         g.drawImageTransformed (backgroundCache, juce::AffineTransform::scale (1.0f / pixelScale));
-    drawBats (g);
+    if (g.clipRegionIntersects (getBatBounds()))
+        drawBats (g);
     g.setColour (juce::Colour (0xffe9e2cf).withAlpha (0.88f));
     g.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
     g.drawText ("CORRUPTION", corruption.getX() + 4, corruption.getY() - 17, 140, 14,
@@ -687,6 +635,8 @@ void EndlessSmileInspiredAudioProcessorEditor::paint (juce::Graphics& g)
 
     // The character is drawn behind the real JUCE intensity slider. This keeps
     // arms behind the dial and gives the whole mascot a consistent silhouette.
+    if (g.clipRegionIntersects (getCharacterBounds()))
+    {
     const float faceR = juce::jmin (w * 0.125f, h * 0.208f);
     const float bounceX = std::sin (animationPhase * 0.83f) * faceR * 0.010f * ease;
     const float bounceY = std::cos (animationPhase * 1.17f) * faceR * 0.012f * ease;
@@ -1102,6 +1052,7 @@ void EndlessSmileInspiredAudioProcessorEditor::paint (juce::Graphics& g)
 
     // Restore the panel coordinate system before drawing the fixed footer.
     g.restoreState();
+    }
 
     // Footer: title, short accent rule and subtitle, all kept clear of the inner frame line.
     g.setColour (juce::Colour (0xffe9e2cf).withAlpha (0.92f));
@@ -1127,7 +1078,7 @@ void EndlessSmileInspiredAudioProcessorEditor::resized()
     const int dialWidth = juce::jmin (280, juce::roundToInt ((float) bounds.getHeight() * 0.44f));
     // The custom knob draws its readout and label below the ring; reserve enough
     // height for both so neither gets clipped at the default editor size.
-    const int dialHeight = dialWidth + 115;
+    const int dialHeight = dialWidth + 42;
     const int dialX = juce::roundToInt ((float) bounds.getWidth() * 0.39f) - dialWidth / 2;
     const int dialY = juce::roundToInt ((float) bounds.getHeight() * 0.055f);
     intensity.setBounds (dialX, dialY, dialWidth, dialHeight);
@@ -1285,6 +1236,8 @@ void EndlessSmileInspiredAudioProcessorEditor::paintOverChildren (juce::Graphics
         const auto drawLayer = [&] (const juce::Image& image, juce::Rectangle<int> band,
                                     float offset, float opacity)
         {
+            if (! g.clipRegionIntersects (band))
+                return;
             const int widthPx = image.getWidth();
             const int shiftPx = juce::roundToInt (offset * (float) widthPx) % widthPx;
             g.setOpacity (opacity);
@@ -1297,6 +1250,7 @@ void EndlessSmileInspiredAudioProcessorEditor::paintOverChildren (juce::Graphics
         };
         drawLayer (fogBottomImage, getFogBottomBand(), fogOffsetA, 0.55f);
         drawLayer (fogTopImage, getFogTopBand(), fogOffsetB, 0.30f);
+        g.setOpacity (1.0f);
     }
 
     // Measure how long this whole repaint pass took (background, controls, mascot and fog).
@@ -1628,12 +1582,16 @@ juce::Rectangle<int> EndlessSmileInspiredAudioProcessorEditor::getCharacterBound
 
 void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
 {
-    // 60 Hz. The controls always come first: while the knob is being dragged or the
-    // preset tab is sliding, decorative repaints (fog, idle sway) are paused, so the
-    // main thread is free to keep the controls smooth.
+    // 30 Hz housekeeping; JUCE repaints the dial directly on value changes.
+    // Decorative work is rate-limited and suspended when the editor is hidden.
     //
     // Every animation step below is scaled by the real time since the previous tick, so motion
     // stays even when the OS delivers timer ticks unevenly (1.0 = one tick of an ideal 60 Hz).
+    if (! isShowing())
+    {
+        lastTickMs = 0.0;
+        return;
+    }
     const double nowMs = juce::Time::getMillisecondCounterHiRes();
     const float tickScale = lastTickMs > 0.0 ? juce::jlimit (0.25f, 4.0f, (float) (nowMs - lastTickMs) * 0.06f) : 1.0f;
     lastTickMs = nowMs;
@@ -1651,19 +1609,19 @@ void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
         preset.repaint();
     }
 
-    // The dial glides toward the real value (cosmetic only: the number and the
-    // parameter are always exact), which hides the steps between mouse movements.
-    const float knobTarget = (float) intensity.valueToProportionOfLength (intensity.getValue());
-    const bool knobMoving = knobDisplay != knobTarget;
-    if (knobMoving)
+    const bool intensityActive = intensity.isMouseOver (true) || intensity.isMouseButtonDown();
+    const bool corruptionActive = corruption.isMouseOver (true) || corruption.isMouseButtonDown();
+    if (intensityActive != intensityHover)
     {
-        knobDisplay += (knobTarget - knobDisplay) * follow (0.42f);
-        if (std::abs (knobTarget - knobDisplay) < 0.0008f)
-            knobDisplay = knobTarget;
-        lookAndFeel.setDialDisplayPosition (knobDisplay);
+        intensityHover = intensityActive;
         intensity.repaint();
     }
-    const bool busy = tabSliding || knobMoving || intensity.isMouseButtonDown();
+    if (corruptionActive != corruptionHover)
+    {
+        corruptionHover = corruptionActive;
+        corruption.repaint();
+    }
+    const bool busy = tabSliding || intensity.isMouseButtonDown() || corruption.isMouseButtonDown();
 
     // Tempo awareness: lock to the host's beat while it plays, otherwise free-run at its tempo.
     const float bpm = processor.hostBpmValid.load() ? processor.hostBpm.load() : 100.0f;
@@ -1673,7 +1631,7 @@ void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
     else
         beatPhase += bpm / 60.0f / 60.0f * tickScale;
     beatPhase -= std::floor (beatPhase);
-    if (! busy && ! liteMode && (animationFrame % 2) == 0)
+    if (! busy && ! liteMode && (animationFrame % 3) == 0)
         repaint (getBatBounds());
 
     // Reactive expression: a sudden jump in the input level startles the skeleton.
@@ -1697,9 +1655,9 @@ void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
 
     // Self-tuning once a second: the slower the slowest recent repaint pass, the less
     // often the fog is repainted. The peak decays with time, so it recovers by itself.
-    paintPeakMs *= 0.985f;
-    if ((animationFrame % 60) == 0)
-        fogInterval = paintPeakMs > 18.0f ? 12 : (paintPeakMs > 11.0f ? 6 : 3);
+    paintPeakMs *= 0.97f;
+    if ((animationFrame % 30) == 0)
+        fogInterval = paintPeakMs > 18.0f ? 15 : (paintPeakMs > 11.0f ? 8 : 4);
 
     const float previousIntensity = animatedIntensity;
     const float previousBlink = blinkAmount;
@@ -1721,7 +1679,7 @@ void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
     if (framesUntilBlink <= 0)
     {
         blinkAmount = 1.0f;
-        framesUntilBlink = 184 + (animationFrame % 122);
+        framesUntilBlink = 92 + (animationFrame % 61);
     }
     else
     {
@@ -1731,14 +1689,11 @@ void EndlessSmileInspiredAudioProcessorEditor::timerCallback()
         --framesUntilBlink;
     }
 
-    // Mascot: follow the knob promptly, and sway at 30 Hz only when nothing is being dragged.
+    // Bound expensive mascot repaints to 15 Hz idle and 10 Hz during interaction.
     const bool animating = animatedIntensity > 0.002f || blinkAmount > 0.0f || previousBlink > 0.0f;
     const bool swayTick = animating && ! busy && (animationFrame & 1) == 0;
     const bool startleTick = startle > 0.0f && ! busy && (animationFrame & 1) == 0;
-    // While the knob is held the skeleton repaints every other tick, unless repaints are cheap
-    // (the slowest recent pass is under 6 ms), in which case it keeps the full 60 Hz.
-    const bool cheapPaint = paintPeakMs < 6.0f;
-    const bool followTick = characterDirty && (! busy || cheapPaint || (animationFrame & 1) == 0);
+    const bool followTick = characterDirty && (animationFrame % (busy ? 3 : 2)) == 0;
     if (followTick || swayTick || startleTick)
     {
         characterDirty = false;

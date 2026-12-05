@@ -119,7 +119,7 @@ private:
     // Self-tuning: if a repaint pass is slow, the decorative fog updates less often.
     double paintStartMs = 0.0;
     float paintPeakMs = 0.0f;
-    int fogInterval = 3;                 // timer ticks between fog repaints (60 Hz timer)
+    int fogInterval = 4;                 // timer ticks between fog repaints (30 Hz timer)
     bool skipCostSample = false;
     bool characterDirty = false;
 
@@ -127,14 +127,15 @@ private:
     juce::Image fogTexture;
     float fogOffsetA = 0.0f;
     float fogOffsetB = 0.0f;
-    float knobDisplay = 0.0f;
+    bool intensityHover = false;
+    bool corruptionHover = false;
 
     float tabSlide = 0.0f;
     float animationPhase = 0.0f;
     float animatedIntensity = 0.0f;
     float blinkAmount = 0.0f;
     int animationFrame = 0;
-    int framesUntilBlink = 82;
+    int framesUntilBlink = 41;
     double lastTickMs = 0.0;             // for time-based animation steps
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EndlessSmileInspiredAudioProcessorEditor)

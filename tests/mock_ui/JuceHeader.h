@@ -281,6 +281,7 @@ namespace juce
         void setMouseCursor (const MouseCursor&) {} void setName (const String&) {} String getName() const { return {}; }
         void setLookAndFeel (LookAndFeel*) {} void setInterceptsMouseClicks (bool, bool) {} void setOpaque (bool) {}
         void setWantsKeyboardFocus (bool) {} void setBufferedToImage (bool) {} void setSize (int, int) {}
+        bool isShowing() const { return true; }
         bool isMouseButtonDown() const { return false; } bool isMouseOver (bool = false) const { return false; }
         void setColour (int, Colour) {}
         Rectangle<int> getBoundsInParent() const { return getBounds(); }
