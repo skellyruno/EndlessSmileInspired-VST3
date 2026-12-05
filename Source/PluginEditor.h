@@ -23,21 +23,12 @@ public:
     // preset, 1 = last). Animated by the editor so the tab slides between presets.
     void setCassetteTabPosition (float newPosition) noexcept { cassetteTabPosition = newPosition; }
 
-    // The dial draws this eased position instead of the raw slider position, so the
-    // knob glides smoothly. A negative value means "use the slider's own position".
-    void setDialDisplayPosition (float newPosition) noexcept { dialDisplayPosition = newPosition; }
-
-    // LITE mode skips the dial's power-up glow.
-    void setLiteMode (bool shouldBeLite) noexcept { liteMode = shouldBeLite; }
-
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos,
                            float minSliderPos, float maxSliderPos, juce::Slider::SliderStyle,
                            juce::Slider&) override;
 
 private:
     float cassetteTabPosition = 0.0f;
-    float dialDisplayPosition = -1.0f;
-    bool liteMode = false;
 
     // Everything on the dial that does not depend on the value is drawn once into
     // this image (at physical resolution) and reused, so dragging stays cheap.

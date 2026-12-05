@@ -546,11 +546,9 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     liteMode = (bool) p.state.state.getProperty ("lite", false);
     skinIndex = juce::jlimit (0, 3, (int) p.state.state.getProperty ("skin", 0));
     liteButton.setToggleState (liteMode, juce::dontSendNotification);
-    lookAndFeel.setLiteMode (liteMode);
     liteButton.onClick = [this]
     {
         liteMode = liteButton.getToggleState();
-        lookAndFeel.setLiteMode (liteMode);
         saveUiState();
         backgroundCache = juce::Image();
         repaint();
@@ -583,7 +581,7 @@ EndlessSmileInspiredAudioProcessorEditor::EndlessSmileInspiredAudioProcessorEdit
     // The mascot follows the knob instantly: no easing, repaint right away.
     intensity.onValueChange = [this]
     {
-        // State is set at once; the 60 Hz timer paints it. Painting here on every
+        // State is set at once; the bounded animation timer paints it. Painting here on every
         // mouse-move event could mean well over 100 big repaints a second while dragging.
         characterDirty = true;
     };
@@ -1076,8 +1074,7 @@ void EndlessSmileInspiredAudioProcessorEditor::resized()
 
     const auto bounds = getLocalBounds();
     const int dialWidth = juce::jmin (280, juce::roundToInt ((float) bounds.getHeight() * 0.44f));
-    // The custom knob draws its readout and label below the ring; reserve enough
-    // height for both so neither gets clipped at the default editor size.
+    // Reserve space for the label below the ring; the hover value sits above it.
     const int dialHeight = dialWidth + 42;
     const int dialX = juce::roundToInt ((float) bounds.getWidth() * 0.39f) - dialWidth / 2;
     const int dialY = juce::roundToInt ((float) bounds.getHeight() * 0.055f);

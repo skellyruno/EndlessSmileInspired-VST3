@@ -28,3 +28,17 @@ target_compile_definitions(EndlessSmileInspired PUBLIC
 target_link_libraries(EndlessSmileInspired PRIVATE
     EndlessSmileAssets juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
+# Opt-in native-editor capture: links the same shared plugin implementation.
+# Not a shipping format and not a replacement for physical DAW validation.
+option(SKELL_SMILE_UI_CAPTURE "Build the native Skell Smile QA capture adapter" OFF)
+if(SKELL_SMILE_UI_CAPTURE)
+    juce_add_console_app(SkellSmileCapture PRODUCT_NAME "Skell Smile QA Capture")
+    target_sources(SkellSmileCapture PRIVATE tests/ui_capture.cpp)
+    target_include_directories(SkellSmileCapture PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/EndlessSmileInspired_artefacts/JuceLibraryCode")
+    target_compile_features(SkellSmileCapture PRIVATE cxx_std_17)
+    target_link_libraries(SkellSmileCapture PRIVATE EndlessSmileInspired
+        juce::juce_audio_utils juce::juce_dsp
+        juce::juce_recommended_config_flags)
+endif()

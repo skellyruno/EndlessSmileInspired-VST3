@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "repository": "skellyruno/EndlessSmileInspired-VST3",
+  "quick4_commit": "e805e0724ac71ddf58d048eaf4817a8f5660dc99",
+  "inspected_commit": "99decd6310b439759f9b8f6144a7854924b4a0b9",
+  "mode": "custom-renderer",
+  "profile": null,
+  "target": "SkellSmileCapture",
+  "option": "SKELL_SMILE_UI_CAPTURE",
+  "juce_tag": "8.0.4",
+  "verification": "Opt-in actual editor snapshot adapter; four scenes, no physical DAW or hover claim. Requires exact JUCE pin and Quick4 local audit."
+}
