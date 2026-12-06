@@ -82,6 +82,9 @@ static int live (const juce::File& out)
             const auto value = [&] (const char* id) { return (double) processor.state.getRawParameterValue (id)->load(); };
             juce::DynamicObject::Ptr data = new juce::DynamicObject();
             data->setProperty ("intensity", value ("intensity"));
+            data->setProperty ("preset", value ("preset"));
+            auto* selector = dynamic_cast<juce::ComboBox*> (editor.findChildWithID ("preset-selector"));
+            data->setProperty ("presetPopup", selector != nullptr && selector->isPopupActive());
             data->setProperty ("corruption", value ("corruption"));
             data->setProperty ("sync", value ("sync"));
             data->setProperty ("lite", (bool) processor.state.state.getProperty ("lite", false));
@@ -97,6 +100,9 @@ static int live (const juce::File& out)
             };
             data->setProperty ("editorBounds", bounds (&editor));
             data->setProperty ("dialBounds", bounds (dial));
+            data->setProperty ("presetBounds", bounds (selector));
+            data->setProperty ("previousBounds", bounds (editor.findChildWithID ("preset-previous")));
+            data->setProperty ("nextBounds", bounds (editor.findChildWithID ("preset-next")));
             data->setProperty ("moonBounds", bounds (moon));
             data->setProperty ("panelBounds", bounds (editor.findChildWithID ("settings-panel")));
             data->setProperty ("syncBounds", bounds (editor.findChildWithID ("settings-sync")));

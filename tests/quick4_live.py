@@ -29,6 +29,12 @@ def point(key,fx=.5,fy=.5):
 try:
  j=wait_state(lambda x: not x['settings']);print('initial',j,flush=True)
  with Pointer() as ptr:
+  first=j['preset'];ptr.click(*point('nextBounds'));j=wait_state(lambda x:x['preset']==(first+1)%16)
+  ptr.click(*point('previousBounds'));j=wait_state(lambda x:x['preset']==first)
+  ptr.click(*point('previousBounds'));j=wait_state(lambda x:x['preset']==(first+15)%16)
+  ptr.click(*point('nextBounds'));j=wait_state(lambda x:x['preset']==first)
+  ptr.click(*point('presetBounds',.85,.7));j=wait_state(lambda x:x['presetPopup']);time.sleep(.2);snap(ptr,'preset-popup')
+  ptr.key('Escape');j=wait_state(lambda x:not x['presetPopup']);print('PASS: preset arrows including wrap, popup opening and dismissal',flush=True)
   dx,dy=point("dialBounds",.5,.45);ptr.move(dx,dy);j=wait_state(lambda x:x['hover']);time.sleep(.15);snap(ptr,'hover');print('hover',j,flush=True)
   # Native mouse down, upward drag, mouse up through the actual JUCE peer.
   ptr.t.XTestFakeButtonEvent(ptr.d,1,1,0);ptr.x.XFlush(ptr.d);time.sleep(.07)

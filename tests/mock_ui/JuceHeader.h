@@ -331,7 +331,8 @@ namespace juce
         std::function<void()> onClick;
     };
     class TextButton : public Button { public: enum ColourIds { buttonColourId = 0x1000100, buttonOnColourId, textColourOffId = 0x1000102, textColourOnId }; };
-    class PopupMenu { public: enum ColourIds { backgroundColourId = 0x1000700, textColourId, headerTextColourId, highlightedBackgroundColourId, highlightedTextColourId }; };
+    class PopupMenu { public: enum ColourIds { backgroundColourId = 0x1000700, textColourId, headerTextColourId, highlightedBackgroundColourId, highlightedTextColourId };
+        struct Options { enum class PopupDirection { upwards, downwards }; Options withStandardItemHeight (int) const { return *this; } Options withPreferredPopupDirection (PopupDirection) const { return *this; } }; };
     class ComboBox : public Component, public SettableTooltipClient
     {
     public:
@@ -347,6 +348,7 @@ namespace juce
         virtual void drawRotarySlider (Graphics&, int, int, int, int, float, float, float, Slider&) {}
         virtual void drawComboBox (Graphics&, int, int, bool, int, int, int, int, ComboBox&) {}
         virtual void positionComboBoxText (ComboBox&, Label&) {}
+        virtual PopupMenu::Options getOptionsForComboBoxPopupMenu (ComboBox&, Label&) { return {}; }
         virtual void drawButtonBackground (Graphics&, Button&, const Colour&, bool, bool) {}
         virtual void drawButtonText (Graphics&, TextButton&, bool, bool) {}
         virtual void drawLinearSlider (Graphics&, int, int, int, int, float, float, float, Slider::SliderStyle, Slider&) {}
