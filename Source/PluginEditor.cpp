@@ -252,15 +252,18 @@ void EndlessSmileInspiredLookAndFeel::drawRotarySlider (juce::Graphics& g,
                     const float dome = std::sqrt (juce::jmax (0.0f, 1.0f - transverse * transverse));
                     const float reflectionCentre = -0.025f + 0.074f * u + 0.11f * u * u;
                     const float distance = (v - reflectionCentre);
-                    const float falloff = std::exp (-2.9f * transverse * transverse);
-                    const float spec = std::exp (-0.5f * (distance / 0.019f) * (distance / 0.019f));
-                    const float shoulder = std::exp (-0.5f * (distance / 0.083f) * (distance / 0.083f));
+                    const float falloff = std::exp (-0.85f * transverse * transverse);
+                    const float spec = std::exp (-0.5f * (distance / 0.018f) * (distance / 0.018f));
+                    const float shoulder = std::exp (-0.5f * (distance / 0.057f) * (distance / 0.057f));
                     const float grainValue = (texture.nextFloat() - 0.5f) * 0.012f;
                     const float diffuse = 0.013f + 0.028f * dome + 0.014f * juce::jlimit (0.0f, 1.0f, -v);
-                    const float value = juce::jlimit (0.0f, 1.0f, diffuse + falloff * (0.89f * spec + 0.14f * shoulder) + grainValue);
+                    const float value = juce::jlimit (0.0f, 1.0f, diffuse + falloff * (0.99f * spec + 0.085f * shoulder) + grainValue);
                     pixels.setPixelColour (px, py, juce::Colour::fromFloatRGBA (value, value, value * 0.99f, alpha));
                 }
         }
+        // drawImage inherits the brush opacity: the shadow above uses 44%.
+        // Restore full opacity so the lever's mask alone controls transparency.
+        kg.setOpacity (1.0f);
         kg.drawImage (surface, juce::Rectangle<float> (-1.39f, -1.39f, 2.78f, 2.78f));
         kg.setColour (juce::Colours::white.withAlpha (0.095f));
         kg.strokePath (lever, juce::PathStrokeType (0.006f));

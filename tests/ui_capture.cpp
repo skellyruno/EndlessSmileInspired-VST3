@@ -195,6 +195,24 @@ int main (int argc, char** argv)
         const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
         if (! image.isValid() || image.getWidth() != scene.width || image.getHeight() != scene.height)
             return 5;
+        // The default idle dial's heel crosses the bright metal ring here.
+        // A leaked shadow opacity makes this interior patch gray instead of black.
+        if (scene.intensity == 0.0f && scene.width == 810 && scene.height == 459)
+        {
+            float heel = 0.0f, reflection = 0.0f;
+            for (int y = 83; y < 90; ++y)
+                for (int x = 355; x < 363; ++x)
+                    heel = juce::jmax (heel, image.getPixelAt (x, y).getFloatRed());
+            for (int y = 124; y < 135; ++y)
+                for (int x = 309; x < 322; ++x)
+                    reflection = juce::jmax (reflection, image.getPixelAt (x, y).getFloatRed());
+            if (heel > 0.14f || reflection < 0.65f)
+            {
+                std::cerr << "Dial opacity/reflection regression: " << heel << ", " << reflection << std::endl;
+                return 22;
+            }
+            std::cout << "Dial opaque heel and specular reflection passed: " << heel << ", " << reflection << std::endl;
+        }
         // Verify nonuniform real pixels; a blank canvas must not count as capture success.
         int differences = 0;
         const auto first = image.getPixelAt (0, 0);
