@@ -1,0 +1,91 @@
+name: Encrypted owner-only Windows VST3 delivery
+on:
+  push:
+    branches: ['delivery/smile-owner-qa-20261205']
+    paths: ['.github/workflows/owner-encrypted-preview.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: aac30bb854c705dec8ef1d7adbc97fe868e760ff
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify exact approved source
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne 'aac30bb854c705dec8ef1d7adbc97fe868e760ff') { throw "Source mismatch" }
+          python tests/check_compatibility.py
+          if ($LASTEXITCODE -ne 0) { throw "Compatibility failed" }
+          python -m unittest discover -s tests -p 'test_release_package.py' -v
+          if ($LASTEXITCODE -ne 0) { throw "Packaging regression failed" }
+      - name: Build Windows VST3
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64
+          if ($LASTEXITCODE -ne 0) { throw "Configure failed" }
+          cmake --build build --config Release --target EndlessSmileInspired_VST3 --parallel
+          if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+      - name: Stage verified owner preview
+        shell: pwsh
+        run: |
+          $root = "build\EndlessSmileInspired_artefacts\Release\VST3"
+          $bundle = Join-Path $root "Skell Smile.vst3"
+          python scripts/prepare_vst3_preview.py --bundle "$bundle" --vst3-root "$root" --output-dir artifacts --source-commit "aac30bb854c705dec8ef1d7adbc97fe868e760ff" --workflow-run-id "${{ github.run_id }}" --branch "release/smile-windows-pluginval-20261203"
+          if ($LASTEXITCODE -ne 0) { throw "Stage failed" }
+      - name: Validate exact staged binary with pluginval
+        uses: Tracktion/pluginval/validate@v2.0.0-beta3
+        with:
+          plugins: artifacts/Skell Smile.vst3
+          strictness-level: 5
+          pluginval-version: v2.0.0-beta3
+      - name: Encrypt preview with ephemeral AES-256-GCM and RSA-OAEP-SHA256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Compress-Archive -Path "artifacts/*" -DestinationPath "$env:RUNNER_TEMP\owner-preview.zip"
+          $plain = [IO.File]::ReadAllBytes("$env:RUNNER_TEMP\owner-preview.zip")
+          $key = [byte[]]::new(32)
+          $nonce = [byte[]]::new(12)
+          [Security.Cryptography.RandomNumberGenerator]::Fill($key)
+          [Security.Cryptography.RandomNumberGenerator]::Fill($nonce)
+          $cipher = [byte[]]::new($plain.Length)
+          $tag = [byte[]]::new(16)
+          $aes = [Security.Cryptography.AesGcm]::new($key,16)
+          $aes.Encrypt($nonce,$plain,$cipher,$tag)
+          $aes.Dispose()
+          $pem = @'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsdnjuTUnk8O2t/KkIj7m
+          YqZ6Le4L9Zy5xHzDwl83+vnl5eB8YtB56NxHEMuTS6uvxaHHjb8wjvU30B43natX
+          TLwIJAKaleYN8ebPEwnjcmg690VD7qxgCJhnkhyDfj3TrQAyr13vBTSaOjk4GWgT
+          6xTURlVYw0YWGactYogz3ws/wKHrsnNG4U8i/loQa+FGBV5zYthBfJES9GEYdh3e
+          i4r9I1c/NgMmXj0bSzkd1ik8Oq9u27NiJaMyWlCOeBgjkaLwmuBSNHDY+sfTa+qY
+          MVJ/llHGbKMLDf8zvoFYye3hWaZQbujmQ+zU4piLwwC1P0A9xHaspGngEWcqEZIN
+          d3KUpENUYxDvGmHNa7FV5B7LEhI59Rhla0uCJJd4uqwZxXlfefsnhlcdKwGw6TTk
+          mtya7N+ftrVvN8DHsGWdtq0Ru0SE5pgfbzpfhs2QN45Jo4lbpgbTKWbcRhWwMCl7
+          vTc/xGzF0kf71KD1FAqniMXLLynihHTWM2S1UeTbVMpPAgMBAAE=
+          -----END PUBLIC KEY-----
+          '@
+          $rsa = [Security.Cryptography.RSA]::Create()
+          $rsa.ImportFromPem($pem)
+          $wrapped = $rsa.Encrypt($key,[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+          $rsa.Dispose()
+          $out = New-Item -ItemType Directory -Force encrypted
+          [IO.File]::WriteAllBytes("$($out.FullName)\preview.gcm",$cipher)
+          [IO.File]::WriteAllBytes("$($out.FullName)\nonce.bin",$nonce)
+          [IO.File]::WriteAllBytes("$($out.FullName)\tag.bin",$tag)
+          [IO.File]::WriteAllBytes("$($out.FullName)\key.rsa",$wrapped)
+          [Array]::Clear($key,0,$key.Length)
+          Remove-Item "$env:RUNNER_TEMP\owner-preview.zip"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: SkellSmile-owner-preview-encrypted
+          path: encrypted/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
