@@ -13,6 +13,7 @@ public:
                        int buttonX, int buttonY, int buttonW, int buttonH,
                        juce::ComboBox&) override;
     void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    juce::PopupMenu::Options getOptionsForComboBoxPopupMenu (juce::ComboBox&, juce::Label&) override;
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&,
                                bool shouldDrawButtonAsHighlighted,
                                bool shouldDrawButtonAsDown) override;
@@ -22,13 +23,8 @@ public:
     // Position of the category tab along the cassette's preset timeline (0 = first
     // preset, 1 = last). Animated by the editor so the tab slides between presets.
     void setCassetteTabPosition (float newPosition) noexcept { cassetteTabPosition = newPosition; }
-
-    // The dial draws this eased position instead of the raw slider position, so the
-    // knob glides smoothly. A negative value means "use the slider's own position".
-    void setDialDisplayPosition (float newPosition) noexcept { dialDisplayPosition = newPosition; }
-
-    // LITE mode skips the dial's power-up glow.
-    void setLiteMode (bool shouldBeLite) noexcept { liteMode = shouldBeLite; }
+    void setSkinIndex (int index) noexcept { skinIndex = juce::jlimit (0, 3, index); }
+    juce::Colour skin (juce::uint32 argb) const;
 
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos,
                            float minSliderPos, float maxSliderPos, juce::Slider::SliderStyle,
@@ -36,8 +32,7 @@ public:
 
 private:
     float cassetteTabPosition = 0.0f;
-    float dialDisplayPosition = -1.0f;
-    bool liteMode = false;
+    int skinIndex = 0;
 
     // Everything on the dial that does not depend on the value is drawn once into
     // this image (at physical resolution) and reused, so dragging stays cheap.
@@ -68,6 +63,25 @@ private:
     void rebuildBackgroundCache (float scale);
     void applySkin();
     void saveUiState();
+    void setSettingsOpen (bool open);
+    void layoutSettings (juce::Rectangle<int> requested);
+    class SettingsPanel final : public juce::Component
+    {
+    public:
+        explicit SettingsPanel (EndlessSmileInspiredAudioProcessorEditor& e) : editor (e) {}
+        void paint (juce::Graphics&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        void mouseDrag (const juce::MouseEvent&) override;
+    private:
+        EndlessSmileInspiredAudioProcessorEditor& editor;
+        juce::Rectangle<int> startBounds;
+        juce::Point<int> startPoint;
+        int dragMode = 0;
+    };
+    void drawMascot (juce::Graphics&);
+    void drawPanelChrome (juce::Graphics&) const;
+    void drawFog (juce::Graphics&);
+    juce::Colour skin (juce::uint32 argb) const { return lookAndFeel.skin (argb); }
     void drawBats (juce::Graphics&) const;
     juce::Rectangle<int> getBatBounds() const;
     void ensureFogImages();
@@ -76,7 +90,7 @@ private:
     juce::Rectangle<int> getFogTopBand() const;
     juce::Rectangle<int> getCharacterBounds() const;
 
-    EndlessSmileInspiredAudioProcessor& processor;
+    EndlessSmileInspiredAudioProcessor& owner;
     // Declare the LookAndFeel before the controls so it outlives them.
     EndlessSmileInspiredLookAndFeel lookAndFeel;
     juce::Slider intensity;
@@ -84,7 +98,15 @@ private:
     juce::TextButton previousPresetButton;
     juce::TextButton nextPresetButton;
     juce::Slider corruption;
-    juce::TextButton syncButton, liteButton, skinButton;
+    juce::TextButton syncButton, liteButton, skinButton, moonButton;
+    SettingsPanel settingsPanel { *this };
+    juce::Rectangle<int> settingsBounds;
+    bool settingsOpen = false;
+    bool settingsCustomized = false;
+    juce::Image mascotCache;
+    float mascotScale = 0.0f;
+    bool mascotNeedsRender = true;
+    double mascotRenderMs = 0.0;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> intensityAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> presetAttachment;
@@ -119,22 +141,21 @@ private:
     // Self-tuning: if a repaint pass is slow, the decorative fog updates less often.
     double paintStartMs = 0.0;
     float paintPeakMs = 0.0f;
-    int fogInterval = 3;                 // timer ticks between fog repaints (60 Hz timer)
     bool skipCostSample = false;
     bool characterDirty = false;
 
     // Tileable fog texture, scrolled horizontally over the whole plugin.
     juce::Image fogTexture;
-    float fogOffsetA = 0.0f;
-    float fogOffsetB = 0.0f;
-    float knobDisplay = 0.0f;
+    static constexpr float fogOffsetA = 0.0f, fogOffsetB = 0.31f;
+    bool intensityHover = false;
+    bool corruptionHover = false;
 
     float tabSlide = 0.0f;
     float animationPhase = 0.0f;
     float animatedIntensity = 0.0f;
     float blinkAmount = 0.0f;
     int animationFrame = 0;
-    int framesUntilBlink = 82;
+    int framesUntilBlink = 41;
     double lastTickMs = 0.0;             // for time-based animation steps
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EndlessSmileInspiredAudioProcessorEditor)

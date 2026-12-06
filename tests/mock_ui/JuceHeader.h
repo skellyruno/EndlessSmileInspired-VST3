@@ -8,6 +8,7 @@
 
 namespace juce
 {
+    template<typename T> bool approximatelyEqual (T a, T b) { return a == b; }
     using uint8 = std::uint8_t;
     using int64 = std::int64_t;
     enum NotificationType { dontSendNotification, sendNotification, sendNotificationSync, sendNotificationAsync };
@@ -198,6 +199,7 @@ namespace juce
         Image() = default;
         Image (PixelFormat f, int w, int h, bool clear) : fmt (f), width (w), height (h) { (void) clear; }
         bool isValid() const { return width > 0 && height > 0; }
+        void clear (Rectangle<int>, Colour) {}
         int getWidth() const { return width; } int getHeight() const { return height; }
         Rectangle<int> getBounds() const { return { 0, 0, width, height }; }
         Image rescaled (int w, int h, int /*Graphics::ResamplingQuality*/ = 1) const { return Image (fmt, w, h, true); }
@@ -265,6 +267,7 @@ namespace juce
     struct MouseCursor { enum StandardCursorType { NormalCursor, PointingHandCursor }; MouseCursor (StandardCursorType = NormalCursor) {} };
     class LookAndFeel { public: virtual ~LookAndFeel() = default; void setColour (int, Colour) {} };
 
+    struct MouseEvent { Point<int> getPosition() const { return {}; } Point<int> getScreenPosition() const { return {}; } };
     class Component
     {
     public:
@@ -272,6 +275,9 @@ namespace juce
         virtual void paint (Graphics&) {}
         virtual void paintOverChildren (Graphics&) {}
         virtual void resized() {}
+        virtual void mouseDown (const MouseEvent&) {}
+        virtual void mouseDrag (const MouseEvent&) {}
+        void toFront (bool) {}
         void addAndMakeVisible (Component&) {} void addChildComponent (Component&) {}
         void setBounds (int, int, int, int) {} void setBounds (Rectangle<int>) {}
         Rectangle<int> getLocalBounds() const { return { 0, 0, mw, mh }; }
@@ -281,6 +287,8 @@ namespace juce
         void setMouseCursor (const MouseCursor&) {} void setName (const String&) {} String getName() const { return {}; }
         void setLookAndFeel (LookAndFeel*) {} void setInterceptsMouseClicks (bool, bool) {} void setOpaque (bool) {}
         void setWantsKeyboardFocus (bool) {} void setBufferedToImage (bool) {} void setSize (int, int) {}
+        bool isShowing() const { return true; }
+        void setVisible (bool) {} void setComponentID (const String&) {}
         bool isMouseButtonDown() const { return false; } bool isMouseOver (bool = false) const { return false; }
         void setColour (int, Colour) {}
         Rectangle<int> getBoundsInParent() const { return getBounds(); }
@@ -323,7 +331,8 @@ namespace juce
         std::function<void()> onClick;
     };
     class TextButton : public Button { public: enum ColourIds { buttonColourId = 0x1000100, buttonOnColourId, textColourOffId = 0x1000102, textColourOnId }; };
-    class PopupMenu { public: enum ColourIds { backgroundColourId = 0x1000700, textColourId, headerTextColourId, highlightedBackgroundColourId, highlightedTextColourId }; };
+    class PopupMenu { public: enum ColourIds { backgroundColourId = 0x1000700, textColourId, headerTextColourId, highlightedBackgroundColourId, highlightedTextColourId };
+        struct Options { enum class PopupDirection { upwards, downwards }; Options withStandardItemHeight (int) const { return *this; } Options withPreferredPopupDirection (PopupDirection) const { return *this; } }; };
     class ComboBox : public Component, public SettableTooltipClient
     {
     public:
@@ -339,6 +348,7 @@ namespace juce
         virtual void drawRotarySlider (Graphics&, int, int, int, int, float, float, float, Slider&) {}
         virtual void drawComboBox (Graphics&, int, int, bool, int, int, int, int, ComboBox&) {}
         virtual void positionComboBoxText (ComboBox&, Label&) {}
+        virtual PopupMenu::Options getOptionsForComboBoxPopupMenu (ComboBox&, Label&) { return {}; }
         virtual void drawButtonBackground (Graphics&, Button&, const Colour&, bool, bool) {}
         virtual void drawButtonText (Graphics&, TextButton&, bool, bool) {}
         virtual void drawLinearSlider (Graphics&, int, int, int, int, float, float, float, Slider::SliderStyle, Slider&) {}

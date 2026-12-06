@@ -283,6 +283,9 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
         return ((float) (st & 0xffffu) / 32767.5f) - 1.0f;
     };
 
+    const float maxCutoff = juce::jmin (softHighPass ? 200.0f : (graveyard ? 600.0f : 15000.0f), 0.45f * sr);
+    float previousIntensity = -1.0f, previousWash = -1.0f, previousDelay = -1.0f;
+    float previousDrive = -1.0f, makeup = 1.0f, voicePower = 0.0f, pitchPower = 0.0f;
     for (int i = 0; i < samples; ++i)
     {
         if (presetTransition == 1)
@@ -300,17 +303,40 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
         const float intensity = juce::jlimit (0.0f, 1.0f, knobIntensity + corruption * 0.45f * (1.0f - knobIntensity));
         const float mix = juce::jlimit (0.0f, 1.0f, smoothedMix.getNextValue());
         // Never let the sweep reach Nyquist: at low sample rates 15 kHz would make the filter unstable.
-        const float maxCutoff = juce::jmin (softHighPass ? 200.0f : (graveyard ? 600.0f : 15000.0f), 0.45f * sr);
-        const float cutoff = juce::jmap (std::pow (intensity, 1.35f), 20.0f, maxCutoff);
-        for (auto& filter : highPassFilters)
-            filter.setCutoffFrequency (cutoff);
-        for (auto& filter : washFilters)
-            filter.setCutoffFrequency (juce::jmin (cutoff, washMaxCutoff));
+        // Identical targets need no coefficient recalculation. During automation every
+        // distinct smoothed value still updates at sample rate, preserving the sound.
+        if (intensity < previousIntensity || intensity > previousIntensity)
+        {
+            const float cutoff = juce::jmap (std::pow (intensity, 1.35f), 20.0f, maxCutoff);
+            for (auto& filter : highPassFilters)
+                filter.setCutoffFrequency (cutoff);
+            const float wash = juce::jmin (cutoff, washMaxCutoff);
+            if (wash < previousWash || wash > previousWash)
+            {
+                for (auto& filter : washFilters)
+                    filter.setCutoffFrequency (wash);
+                previousWash = wash;
+            }
+            switch (mode)
+            {
+                case 7: voicePower = std::pow (intensity, 1.2f); break;
+                case 8: pitchPower = std::pow (intensity, 1.4f); voicePower = std::pow (intensity, 1.1f); break;
+                case 10: voicePower = std::pow (intensity, 0.8f); break;
+                case 11: case 13: case 14: voicePower = std::pow (intensity, 0.9f); break;
+                case 12: pitchPower = std::pow (intensity, 1.2f); break;
+                default: break;
+            }
+            previousIntensity = intensity;
+        }
 
         const float delaySamples = juce::jlimit (1.0f, (float) (currentSampleRate * 1.24),
                                                  smoothedDelaySeconds.getNextValue() * (float) currentSampleRate);
-        for (auto& delay : delayLines)
-            delay.setDelay (delaySamples);
+        if (delaySamples < previousDelay || delaySamples > previousDelay)
+        {
+            for (auto& delay : delayLines)
+                delay.setDelay (delaySamples);
+            previousDelay = delaySamples;
+        }
 
         const float noiseLeft = nextNoise (noiseState);
         const float noiseRight = (channels == 2) ? nextNoise (noiseStateRight) : noiseLeft;
@@ -326,7 +352,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                 {
                     const float gust = 0.55f + 0.45f * std::sin (lfoPhaseB);
                     const float centre = juce::jlimit (60.0f, maxBandCentre, 330.0f + (420.0f + 900.0f * intensity) * sweepA);
-                    const float level = 0.78f * gust * std::pow (intensity, 1.2f);
+                    const float level = 0.78f * gust * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         scaryBandFilters[(size_t) channel].setCutoffFrequency (centre);
@@ -336,14 +362,14 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                 }
                 case 8: // Banshee Scream: rising, vibrato-laden voice through a vowel-like formant
                 {
-                    const float pitch = 520.0f + 1700.0f * std::pow (intensity, 1.4f)
+                    const float pitch = 520.0f + 1700.0f * pitchPower
                                       + 38.0f * std::sin (vibratoPhase) * (0.4f + intensity);
                     scarePhase += twoPi * pitch / sr;
                     wrapPhase (scarePhase);
                     const float osc = std::sin (scarePhase) + 0.55f * std::sin (2.0f * scarePhase)
                                     + 0.30f * std::sin (3.0f * scarePhase);
                     const float formant = juce::jlimit (60.0f, maxBandCentre, 1500.0f + 900.0f * intensity);
-                    const float level = 0.037f * std::pow (intensity, 1.1f);
+                    const float level = 0.037f * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         scaryBandFilters[(size_t) channel].setCutoffFrequency (formant);
@@ -369,7 +395,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                 case 10: // Rattling Bones: random dry clicks that get denser as intensity rises
                 {
                     const float triggerChance = (3.0f + 55.0f * intensity * intensity) / sr;
-                    const float level = 0.57f * std::pow (intensity, 0.8f);
+                    const float level = 0.57f * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         const float own = channel == 0 ? noiseLeft : noiseRight;
@@ -396,7 +422,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                     };
                     const float drone = 0.5f * (stack (scarePhase) + stack (scarePhase2));
                     const float centre = juce::jlimit (60.0f, maxBandCentre, 220.0f + 380.0f * sweepA);
-                    const float level = 0.47f * std::pow (intensity, 0.9f);
+                    const float level = 0.47f * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         scaryBandFilters[(size_t) channel].setCutoffFrequency (centre);
@@ -406,7 +432,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                 }
                 case 12: // Wailing Wraith: two slightly detuned, wavering voices through a drifting formant
                 {
-                    const float pitch = 300.0f + 650.0f * std::pow (intensity, 1.2f)
+                    const float pitch = 300.0f + 650.0f * pitchPower
                                       + 55.0f * std::sin (vibratoPhase) * (0.5f + intensity);
                     scarePhase += twoPi * pitch / sr;
                     scarePhase2 += twoPi * pitch * 1.006f / sr;
@@ -435,7 +461,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                     const float rough = 0.55f + 0.45f * std::sin (roughPhase);
                     const float formant = juce::jlimit (60.0f, maxBandCentre,
                                                         380.0f + 420.0f * (0.5f + 0.5f * std::sin (lfoPhaseC)));
-                    const float level = 0.139f * std::pow (intensity, 0.9f);
+                    const float level = 0.139f * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         scaryBandFilters[(size_t) channel].setCutoffFrequency (formant);
@@ -450,7 +476,7 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
                                                        420.0f + 1500.0f * sweep * (0.35f + 0.65f * intensity));
                     const float stick = 0.35f + 0.65f * std::pow (juce::jmax (0.0f, 0.5f + 0.5f * std::sin (roughPhase)), 1.5f);
                     const float swell = 0.4f + 0.6f * (0.5f + 0.5f * std::sin (lfoPhaseB));
-                    const float level = 1.03f * stick * swell * std::pow (intensity, 0.9f);
+                    const float level = 1.03f * stick * swell * voicePower;
                     for (int channel = 0; channel < channels; ++channel)
                     {
                         scaryBandFilters[(size_t) channel].setCutoffFrequency (centre);
@@ -567,7 +593,11 @@ void EndlessSmileInspiredAudioProcessor::processBlock (juce::AudioBuffer<float>&
         const float drive = 1.0f + intensity * (graveyard ? 1.2f : (mode < 2 ? 1.8f : (mode < 4 ? 2.8f : 4.2f))) + corruption * 0.8f;
         // Level compensation: a hard-driven saturator is far louder than the dry signal
         // (measured +9 to +21 dB at full intensity), so scale it back as drive rises.
-        const float makeup = std::pow (drive, -0.55f);
+        if (drive < previousDrive || drive > previousDrive)
+        {
+            makeup = std::pow (drive, -0.55f);
+            previousDrive = drive;
+        }
         const float delayAmount = hasDelay ? intensity * (mode == 6 ? 0.32f : (graveyard ? 0.30f : 0.24f)) : 0.0f;
         const float reverbAmount = juce::jmin (0.9f, (graveyard ? 0.22f + intensity * 0.40f : 0.10f + intensity * 0.32f) + corruption * 0.15f);
 
@@ -607,7 +637,11 @@ double EndlessSmileInspiredAudioProcessor::getTailLengthSeconds() const { return
 int EndlessSmileInspiredAudioProcessor::getNumPrograms() { return 1; }
 int EndlessSmileInspiredAudioProcessor::getCurrentProgram() { return 0; }
 void EndlessSmileInspiredAudioProcessor::setCurrentProgram (int) {}
-const juce::String EndlessSmileInspiredAudioProcessor::getProgramName (int) { return {}; }
+const juce::String EndlessSmileInspiredAudioProcessor::getProgramName (int index)
+{
+    // The one host program is independent of the 16 internal preset choices.
+    return index == 0 ? juce::String ("Default") : juce::String {};
+}
 void EndlessSmileInspiredAudioProcessor::changeProgramName (int, const juce::String&) {}
 void EndlessSmileInspiredAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 {

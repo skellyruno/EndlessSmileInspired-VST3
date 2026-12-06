@@ -11,8 +11,8 @@ class ResonantBandPass
 public:
     void prepare (double newSampleRate) noexcept { sampleRate = (float) newSampleRate; reset(); update(); }
     void reset() noexcept { s1 = s2 = 0.0f; }
-    void setResonance (float q) noexcept { resonance = q; update(); }
-    void setCutoffFrequency (float hz) noexcept { cutoff = hz; update(); }
+    void setResonance (float q) noexcept { if (q < resonance || q > resonance) { resonance = q; update(); } }
+    void setCutoffFrequency (float hz) noexcept { if (hz < cutoff || hz > cutoff) { cutoff = hz; update(); } }
 
     float process (float x) noexcept
     {

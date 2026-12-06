@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
@@ -37,11 +39,13 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Configure JUCE build
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DSKELL_SMILE_UI_CAPTURE=ON
       - name: Compile VST3
         run: cmake --build build --config Release --target EndlessSmileInspired_VST3 --parallel
       - name: Verify and stage one flat VST3 preview
@@ -67,7 +71,32 @@ jobs:
           )
           & python @pythonArgs
           if ($LASTEXITCODE -ne 0) { throw "VST3 preview package verification failed" }
-      - name: Upload flat preview artifact (not a nested ZIP)
+      - name: Validate the exact staged Windows VST3 with pluginval
+        uses: Tracktion/pluginval/validate@v2.0.0-beta3
+        with:
+          plugins: artifacts/Skell Smile.vst3
+          strictness-level: 5
+          pluginval-version: v2.0.0-beta3
+      - name: Capture actual editor at four sizes and values
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/smile-windows-pluginval-20261203' }}
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target SkellSmileCapture --parallel
+          if ($LASTEXITCODE -ne 0) { throw "Native capture adapter compilation failed" }
+          $exe = Get-ChildItem build -Recurse -File -Filter SkellSmileCapture.exe | Select-Object -First 1
+          if (!$exe) { throw "Missing capture adapter" }
+          & $exe.FullName ui-evidence
+          if ($LASTEXITCODE -ne 0) { throw "Native editor capture failed" }
+      - name: Upload editor screenshots only
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/smile-windows-pluginval-20261203' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: SkellSmile-native-editor-screenshots
+          path: ui-evidence/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload flat preview artifact (private repository only)
+        if: ${{ github.event.repository.visibility == 'private' }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: SkellSmile-v1.4.0-Windows-x64-VST3-preview
